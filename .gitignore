@@ -1,0 +1,8 @@
+# Exclude local datasets, exports, and secrets from public repo
+*.csv
+*.xlsx
+*.xls
+.env
+.env.*
+.DS_Store
+Thumbs.db
