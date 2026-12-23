@@ -1550,6 +1550,51 @@
       opacity: 0 !important;
     }
 
+    .leaflet-tooltip.pt-hover-tip {
+      background: var(--glass-bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      line-height: 1.35;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+      max-width: 270px;
+      white-space: normal;
+      pointer-events: none;
+    }
+
+    .leaflet-tooltip.pt-hover-tip::before {
+      display: none;
+    }
+
+    .pt-hover-title {
+      font-weight: 700;
+      font-size: 11.5px;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .pt-hover-meta {
+      font-size: 10.5px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 1px;
+    }
+
+    .pt-hover-coords {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .pt-hover-sub {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
     .leaflet-tooltip.preview-label {
       background: rgba(37, 99, 235, 0.9);
       color: #ffffff;
@@ -4258,6 +4303,8 @@
         </select>
         <button type="button" class="btn btn-xs" id="poiClearOverridesBtn" style="display: none" title="Clear all locally saved pin snap overrides and restore original Google API coordinates">↺ Reset 0 Saved</button>
         <button type="button" class="btn btn-xs" id="poiReviewBtn" disabled title="Deep Review Mode: step through pins (highest-offset first), click exact icon spot to snap &amp; save forever, or press Enter to keep">🔍 Review</button>
+        <button type="button" class="btn btn-xs" id="poiStraightenBtn" disabled title="Align scanned pin dots onto a clean straight line along the storefront row while keeping full hover &amp; popup details">📏 Straighten</button>
+        <button type="button" class="btn btn-xs" id="poiUnstraightenBtn" style="display: none" title="Undo pin straightening and restore exact pre-aligned coordinates">↺ Undo Line</button>
         <button type="button" class="btn btn-xs" id="poiPickMapBtn" style="margin-left: auto" title="Click any visible Google Map icon to snap/capture its exact visual Lat, Long (with 🌐 Live Google ON, 1-click snaps directly by exact Place ID)">🎯 Snap / Pick</button>
       </div>
 
@@ -6381,6 +6428,8 @@ ${folders}
         poiCoordModeSelect: document.getElementById("poiCoordModeSelect"),
         poiClearOverridesBtn: document.getElementById("poiClearOverridesBtn"),
         poiReviewBtn: document.getElementById("poiReviewBtn"),
+        poiStraightenBtn: document.getElementById("poiStraightenBtn"),
+        poiUnstraightenBtn: document.getElementById("poiUnstraightenBtn"),
         poiReviewBar: document.getElementById("poiReviewBar"),
         poiReviewProgressFill: document.getElementById("poiReviewProgressFill"),
         poiReviewProgress: document.getElementById("poiReviewProgress"),
@@ -8796,18 +8845,64 @@ ${folders}
         updateMapModeBanner();
       }
 
+      function buildPinDetailTooltipHtml(pt, subtitle = "") {
+        const name = escapeHtml((pt && pt.name) || "Unnamed pin");
+        const metaParts = [];
+        if (pt && pt.category) metaParts.push(pt.category);
+        if (pt && pt.floor) metaParts.push(`Floor: ${pt.floor}`);
+        const latRaw =
+          (pt && pt.latRaw) ||
+          (pt && Number.isFinite(pt.lat) ? formatShiftedCoord(pt.lat) : "");
+        const lonRaw =
+          (pt && pt.lonRaw) ||
+          (pt && Number.isFinite(pt.lon) ? formatShiftedCoord(pt.lon) : "");
+        const coordsLine =
+          latRaw && lonRaw
+            ? `<div class="pt-hover-coords">${escapeHtml(latRaw)}, ${escapeHtml(lonRaw)}</div>`
+            : "";
+        const metaLine =
+          metaParts.length > 0
+            ? `<div class="pt-hover-meta">${escapeHtml(metaParts.join(" · "))}</div>`
+            : "";
+        const subLine = subtitle
+          ? `<div class="pt-hover-sub">${escapeHtml(subtitle)}</div>`
+          : "";
+        return `<div class="pt-hover-title">${name}</div>${metaLine}${coordsLine}${subLine}`;
+      }
+
       function createPopupNode(layer, pt, idx) {
         const wrap = document.createElement("div");
         const selected = isPointSelected(layer.id, idx);
         const role = getEndpointRole(idx, layer.points.length);
+        const metaParts = [];
+        if (pt.category) metaParts.push(pt.category);
+        if (pt.floor) metaParts.push(`Floor: ${pt.floor}`);
+        const metaHtml =
+          metaParts.length > 0
+            ? `<div style="font-size:11px;color:#0284c7;font-weight:600;margin-top:1px">${escapeHtml(metaParts.join(" · "))}</div>`
+            : "";
+        const gMapsLinkHtml =
+          layer.poiLayer || pt.category || pt.placeId
+            ? `<div style="margin-top:3px"><a href="${escapeHtml(
+                pt.placeId
+                  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${pt.lat},${pt.lon}`
+                    )}&query_place_id=${encodeURIComponent(pt.placeId)}`
+                  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${pt.lat},${pt.lon}`
+                    )}`
+              )}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px;color:#2563eb;font-weight:600;text-decoration:none">🗺 Verify on Google Maps ↗</a></div>`
+            : "";
 
         wrap.innerHTML = `
           ${endpointPopupHtml(role, idx, layer.points.length)}
           <div><strong>${escapeHtml(pt.name)}</strong></div>
+          ${metaHtml}
           <div style="font-size:11px;color:#64748b">${escapeHtml(layer.name)}${
-          pt.shifted ? " (moved)" : ""
+          pt.shifted ? " (aligned)" : ""
         }</div>
           <div class="popup-coords">${escapeHtml(pt.latRaw)}, ${escapeHtml(pt.lonRaw)}</div>
+          ${gMapsLinkHtml}
         `;
 
         const actions = document.createElement("div");
@@ -9027,8 +9122,78 @@ ${folders}
         return wrap;
       }
 
+      /** Fit the orthogonal best-fit straight line (PCA / total least squares) in local geodesic meters. */
+      function fitBestStraightLineMercator(pts) {
+        if (!Array.isArray(pts) || pts.length < 2) return null;
+        let refLat = 0;
+        let refLon = 0;
+        for (const pt of pts) {
+          refLat += Number(pt.lat);
+          refLon += Number(pt.lon);
+        }
+        refLat /= pts.length;
+        refLon /= pts.length;
+        const mPerDegLat = 111320;
+        const mPerDegLon = Math.max(1e-6, mPerDegLat * Math.cos((refLat * Math.PI) / 180));
+        const projPts = pts.map((pt) => ({
+          x: (Number(pt.lon) - refLon) * mPerDegLon,
+          y: (Number(pt.lat) - refLat) * mPerDegLat,
+        }));
+
+        let sxx = 0;
+        let syy = 0;
+        let sxy = 0;
+        for (const p of projPts) {
+          sxx += p.x * p.x;
+          syy += p.y * p.y;
+          sxy += p.x * p.y;
+        }
+        if (sxx + syy < 1e-6) return null;
+
+        const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+        const ux = Math.cos(theta);
+        const uy = Math.sin(theta);
+
+        let minT = Infinity;
+        let maxT = -Infinity;
+        const projected = projPts.map((p) => {
+          const t = p.x * ux + p.y * uy;
+          if (t < minT) minT = t;
+          if (t > maxT) maxT = t;
+          return {
+            lat: refLat + (t * uy) / mPerDegLat,
+            lon: refLon + (t * ux) / mPerDegLon,
+            t,
+          };
+        });
+        if (maxT - minT < 1e-6) return null;
+        return {
+          projected,
+          endA: [refLat + (minT * uy) / mPerDegLat, refLon + (minT * ux) / mPerDegLon],
+          endB: [refLat + (maxT * uy) / mPerDegLat, refLon + (maxT * ux) / mPerDegLon],
+        };
+      }
+
       function straightenLayerIndices(layer, indices) {
         if (!layer || !indices || indices.length < 3) return false;
+        // For unordered scanned POI / dots-only layers, align perpendicularly onto the
+        // best-fit principal axis (PCA) so alphabetically sorted pins form the exact street line.
+        if (layer.poiLayer || layer.dotsOnly) {
+          const targetPts = indices.map((idx) => layer.points[idx]);
+          const fit = fitBestStraightLineMercator(targetPts);
+          if (!fit) return false;
+          pushUndo(`Straighten "${layer.name}"`);
+          for (let k = 0; k < indices.length; k++) {
+            const pt = layer.points[indices[k]];
+            const np = fit.projected[k];
+            pt.lat = np.lat;
+            pt.lon = np.lon;
+            pt.latRaw = formatShiftedCoord(np.lat);
+            pt.lonRaw = formatShiftedCoord(np.lon);
+            pt.shifted = true;
+          }
+          return true;
+        }
         const firstPt = layer.points[indices[0]];
         const lastPt = layer.points[indices[indices.length - 1]];
         const a = L.CRS.EPSG3857.project(L.latLng(firstPt.lat, firstPt.lon));
@@ -11606,19 +11771,30 @@ ${folders}
               if (mapMode === "normal") {
                 marker.bindPopup(() => createPopupNode(layer, pt, idx));
               }
-              if (state.showLabels && !isLineLayer) {
-                const labelPrefix =
-                  endpoint === "start" || endpoint === "single"
-                    ? "[START] "
-                    : endpoint === "end"
-                    ? "[END] "
-                    : "";
-                marker.bindTooltip(escapeHtml(labelPrefix + pt.name), {
-                  permanent: true,
-                  direction: "top",
-                  offset: [0, endpoint ? -22 : -8],
-                  className: "pt-label",
-                });
+              if (!isLineLayer) {
+                if (state.showLabels) {
+                  const labelPrefix =
+                    endpoint === "start" || endpoint === "single"
+                      ? "[START] "
+                      : endpoint === "end"
+                      ? "[END] "
+                      : "";
+                  marker.bindTooltip(escapeHtml(labelPrefix + pt.name), {
+                    permanent: true,
+                    direction: "top",
+                    offset: [0, endpoint ? -22 : -8],
+                    className: "pt-label",
+                  });
+                } else {
+                  const hoverSub =
+                    layer.name + (pt.shifted ? " · aligned" : "");
+                  marker.bindTooltip(buildPinDetailTooltipHtml(pt, hoverSub), {
+                    permanent: false,
+                    direction: "top",
+                    offset: [0, endpoint ? -18 : -8],
+                    className: "pt-hover-tip",
+                  });
+                }
               }
 
               marker.on("click", (e) => {
@@ -24457,6 +24633,8 @@ ${folders}
         explicitLayerIds: null,
         results: [], // { id, sourceId, name, lat, lon, latRaw, lonRaw, category, source, boxId, boxName }
         targetBoxes: [],
+        preStraightenSnap: null,
+        straightenedGuideLatLngs: null,
       };
 
       function writeStoredGooglePlacesKey(key) {
@@ -26189,6 +26367,7 @@ ${folders}
             liveMatcher &&
             p.source !== "Picked" &&
             !p.snapped &&
+            !p.straightened &&
             !liveMatcher.findMatchingBox(p.lat, p.lon) &&
             !(
               (p.coordSource === "visual" || p.coordSource === "entrance" || p.coordSource === "curb") &&
@@ -26326,6 +26505,20 @@ ${folders}
           );
         };
 
+        if (
+          Array.isArray(poiQueryState.straightenedGuideLatLngs) &&
+          poiQueryState.straightenedGuideLatLngs.length === 2 &&
+          typeof L.polyline === "function"
+        ) {
+          L.polyline(poiQueryState.straightenedGuideLatLngs, {
+            color: "#38bdf8",
+            weight: 2.2,
+            dashArray: "6 5",
+            opacity: 0.85,
+            interactive: false,
+          }).addTo(poiPreviewGroup);
+        }
+
         for (const bucket of cellBuckets.values()) {
           // Ensure active reviewed pin (or auto-fixed/snapped pin) leads the cell
           bucket.sort((a, b) => {
@@ -26398,15 +26591,18 @@ ${folders}
             }).addTo(poiPreviewGroup);
           }
           if (typeof m.bindTooltip === "function") {
-            const tipLabel =
+            const hoverSub =
               stackCnt > 1
-                ? `${pin.name} (+${stackCnt - 1} more at this spot)`
+                ? `+${stackCnt - 1} more at this spot · click to view all`
                 : useDraggable
-                ? `${pin.name} · drag to snap`
-                : `${pin.name}`;
-            m.bindTooltip(tipLabel, {
+                ? (pin.straightened ? "Aligned on line · drag to adjust" : "Drag to snap · click for details")
+                : pin.straightened
+                ? "Aligned on line"
+                : "";
+            m.bindTooltip(buildPinDetailTooltipHtml(pin, hoverSub), {
               direction: "top",
-              offset: [0, -7],
+              offset: [0, -8],
+              className: "pt-hover-tip",
             });
           }
           if (typeof m.bindPopup === "function") {
@@ -26426,6 +26622,14 @@ ${folders}
         }
         const hasAny = filtered.length > 0;
         if (el.poiReviewBtn) el.poiReviewBtn.disabled = !hasAny;
+        if (el.poiStraightenBtn) el.poiStraightenBtn.disabled = filtered.length < 3;
+        if (el.poiUnstraightenBtn) {
+          el.poiUnstraightenBtn.style.display =
+            Array.isArray(poiQueryState.preStraightenSnap) &&
+            poiQueryState.preStraightenSnap.length > 0
+              ? ""
+              : "none";
+        }
         if (el.poiCopyAllBtn) el.poiCopyAllBtn.disabled = !hasAny;
         if (el.poiSaveLayerBtn) el.poiSaveLayerBtn.disabled = !hasAny;
         if (el.poiDownloadCsvBtn) el.poiDownloadCsvBtn.disabled = !hasAny;
@@ -27032,6 +27236,8 @@ ${folders}
             (p) => p && p.snapped && matcher.findMatchingBox(p.lat, p.lon)
           );
           poiQueryState.results = dedupeCapturedPins([...prevSnapped, ...collected]);
+          poiQueryState.preStraightenSnap = null;
+          poiQueryState.straightenedGuideLatLngs = null;
 
           let visualFixNote = "";
           let detectedIconsForStack = [];
@@ -27427,6 +27633,66 @@ ${folders}
         return created;
       }
 
+      function straightenPoiPins() {
+        const list = getFilteredPoiResults();
+        if (list.length < 3) {
+          showToast("Need at least 3 scanned pins to straighten into a line");
+          return false;
+        }
+        const fit = fitBestStraightLineMercator(list);
+        if (!fit) {
+          showToast("Pins are too close together to fit a line");
+          return false;
+        }
+        if (!poiQueryState.preStraightenSnap) {
+          poiQueryState.preStraightenSnap = list.map((p) => ({
+            id: p.id,
+            lat: p.lat,
+            lon: p.lon,
+            latRaw: p.latRaw,
+            lonRaw: p.lonRaw,
+            straightened: Boolean(p.straightened),
+          }));
+        }
+        for (let i = 0; i < list.length; i++) {
+          const pin = list[i];
+          const np = fit.projected[i];
+          pin.lat = np.lat;
+          pin.lon = np.lon;
+          pin.latRaw = formatPinCoordHighPrec(np.lat);
+          pin.lonRaw = formatPinCoordHighPrec(np.lon);
+          pin.straightened = true;
+        }
+        poiQueryState.straightenedGuideLatLngs = [fit.endA, fit.endB];
+        renderPoiResultsUi();
+        showToast(
+          `📏 Straightened ${list.length} pin dot(s) onto a clean line — hover any dot to view details`
+        );
+        return true;
+      }
+
+      function unstraightenPoiPins() {
+        const snap = poiQueryState.preStraightenSnap;
+        if (!Array.isArray(snap) || snap.length === 0) return false;
+        const byId = new Map(snap.map((s) => [s.id, s]));
+        let restored = 0;
+        for (const pin of poiQueryState.results || []) {
+          const prev = byId.get(pin.id);
+          if (!prev) continue;
+          pin.lat = prev.lat;
+          pin.lon = prev.lon;
+          pin.latRaw = prev.latRaw;
+          pin.lonRaw = prev.lonRaw;
+          pin.straightened = prev.straightened;
+          restored++;
+        }
+        poiQueryState.preStraightenSnap = null;
+        poiQueryState.straightenedGuideLatLngs = null;
+        renderPoiResultsUi();
+        showToast(`↺ Restored ${restored} pin(s) to pre-straightened coordinates`);
+        return true;
+      }
+
       function savePoiResultsAsMapLayer() {
         const list = getFilteredPoiResults();
         if (list.length === 0) {
@@ -27446,17 +27712,21 @@ ${folders}
           visible: true,
           kind: "points",
           dotsOnly: true,
+          poiLayer: true,
           closed: false,
           categoryId: null,
           points: list.map((p) => ({
             name: p.name,
             floor: p.floor || "",
             category: p.category || "",
+            source: p.source || "",
+            placeId: p.placeId || "",
+            sourceId: p.sourceId || "",
             lat: p.lat,
             lon: p.lon,
             latRaw: p.latRaw,
             lonRaw: p.lonRaw,
-            shifted: false,
+            shifted: Boolean(p.straightened),
           })),
           history: [],
         };
@@ -27556,6 +27826,12 @@ ${folders}
           else openPoiReviewMode();
         });
       }
+      if (el.poiStraightenBtn) {
+        el.poiStraightenBtn.addEventListener("click", straightenPoiPins);
+      }
+      if (el.poiUnstraightenBtn) {
+        el.poiUnstraightenBtn.addEventListener("click", unstraightenPoiPins);
+      }
       if (el.poiReviewCloseBtn) el.poiReviewCloseBtn.addEventListener("click", () => closePoiReviewMode());
       if (el.poiReviewPrevBtn) el.poiReviewPrevBtn.addEventListener("click", () => advancePoiReview(-1));
       if (el.poiReviewNextBtn) el.poiReviewNextBtn.addEventListener("click", () => advancePoiReview(1));
@@ -27623,6 +27899,8 @@ ${folders}
       if (el.poiClearResultsBtn) {
         el.poiClearResultsBtn.addEventListener("click", () => {
           poiQueryState.results = [];
+          poiQueryState.preStraightenSnap = null;
+          poiQueryState.straightenedGuideLatLngs = null;
           renderPoiResultsUi();
           showToast("Cleared captured pins");
         });
