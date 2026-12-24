@@ -6997,11 +6997,16 @@ ${folders}
       /* =========================================================
          LEAFLET MAP SETUP
       ========================================================= */
+      const canvasRenderer =
+        typeof L.canvas === "function"
+          ? L.canvas({ padding: 0.5, tolerance: 10 })
+          : undefined;
       const map = L.map("map", {
         center: [TARGET_INITIAL_LOCATION.lat, TARGET_INITIAL_LOCATION.lon],
         zoom: 18,
         maxZoom: 22,
         preferCanvas: true,
+        ...(canvasRenderer ? { renderer: canvasRenderer } : {}),
         boxZoom: false,
         keyboard: false,
         wheelDebounceTime: 45,
@@ -8163,10 +8168,6 @@ ${folders}
       let lastJumpPin = null;
       const groupRotateHandleGroup = L.layerGroup().addTo(map);
       let activeGroupRotateWidgets = null;
-      const canvasRenderer =
-        typeof L.canvas === "function"
-          ? L.canvas({ padding: 0.5, tolerance: 10 })
-          : undefined;
 
       /* =========================================================
          PERSISTENCE & THEME
@@ -11824,7 +11825,7 @@ ${folders}
                   lastActiveLayerId = layer.id;
                   if (typeof map.closePopup === "function") map.closePopup();
                   const alreadySelected = isShapeSelected(layer.id);
-                  if (!alreadySelected) {
+                  if (!alreadySelected || selectedShapeIds.size > 1) {
                     selectedShapeIds.clear();
                     selectedShapeIds.add(layer.id);
                     updateSelectionBar();
@@ -14783,6 +14784,7 @@ ${folders}
         drawLineState.cursorTip = L.circleMarker(
           drawLineState.hoverLatLng || [map.getCenter().lat, map.getCenter().lng],
           {
+            renderer: canvasRenderer,
             radius: 0.5,
             opacity: 0,
             fillOpacity: 0,
@@ -14882,9 +14884,13 @@ ${folders}
           }
           setMapMode("normal");
           lastActiveLayerId = existingTarget.id;
+          selectedShapeIds.clear();
+          selectedShapeIds.add(existingTarget.id);
           saveState();
+          updateSelectionBar();
           renderLayersList();
           renderMapLayers();
+          updateMapModeBanner();
           if (closed) {
             const areaTxt = formatAreaText(computePolygonAreaM2(savedPts));
             const perimM = computeClosedPerimeterM(savedPts).toFixed(1);
@@ -14912,7 +14918,7 @@ ${folders}
         if (!activePreset) state.colorIndex++;
 
         pushUndo(`Draw "${layerName}"`);
-        state.layers.push({
+        const createdLayer = {
           id: "lyr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
           name: layerName,
           color,
@@ -14925,13 +14931,18 @@ ${folders}
           categoryId: null,
           points: savedPts,
           history: [],
-        });
+        };
+        state.layers.push(createdLayer);
 
         setMapMode("normal");
-        lastActiveLayerId = state.layers[state.layers.length - 1].id;
+        lastActiveLayerId = createdLayer.id;
+        selectedShapeIds.clear();
+        selectedShapeIds.add(createdLayer.id);
         saveState();
+        updateSelectionBar();
         renderLayersList();
         renderMapLayers();
+        updateMapModeBanner();
         if (closed) {
           const areaTxt = formatAreaText(computePolygonAreaM2(savedPts));
           const perimM = computeClosedPerimeterM(savedPts).toFixed(1);
