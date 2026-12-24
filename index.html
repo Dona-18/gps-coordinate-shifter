@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>GPS Coordinate Plotter &amp; Geodesic Shifter</title>
   <link
     rel="stylesheet"
@@ -10,53 +11,53 @@
   />
   <style>
     :root {
-      --bg: #f1f5f9;
+      --bg: #f4f6fa;
       --panel-bg: #ffffff;
       --surface: #f8fafc;
-      --surface-hover: #eef2f6;
-      --border: #dde4ee;
+      --surface-hover: #eef2f7;
+      --border: #e2e8f0;
       --border-strong: #cbd5e1;
       --text: #0f172a;
       --text-muted: #64748b;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --accent-soft: rgba(37, 99, 235, 0.11);
+      --accent-soft: rgba(37, 99, 235, 0.1);
       --danger: #dc2626;
-      --danger-soft: rgba(220, 38, 38, 0.1);
+      --danger-soft: rgba(220, 38, 38, 0.09);
       --success: #16a34a;
-      --success-soft: rgba(22, 163, 74, 0.11);
+      --success-soft: rgba(22, 163, 74, 0.1);
       --warning: #d97706;
-      --warning-soft: rgba(217, 119, 6, 0.11);
-      --glass-bg: rgba(255, 255, 255, 0.88);
-      --glass-border: rgba(15, 23, 42, 0.11);
-      --shadow: 0 4px 20px rgba(15, 23, 42, 0.1);
-      --label-bg: rgba(15, 23, 42, 0.86);
+      --warning-soft: rgba(217, 119, 6, 0.1);
+      --glass-bg: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(15, 23, 42, 0.1);
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.09);
+      --label-bg: rgba(15, 23, 42, 0.88);
       --label-text: #ffffff;
       --radius: 10px;
-      --panel-width: 376px;
+      --panel-width: 364px;
     }
 
     [data-theme="dark"] {
-      --bg: #080c14;
-      --panel-bg: #0e1422;
-      --surface: #141c2e;
-      --surface-hover: #1c2740;
-      --border: rgba(148, 163, 184, 0.16);
-      --border-strong: rgba(148, 163, 184, 0.28);
+      --bg: #090d16;
+      --panel-bg: #0f1523;
+      --surface: #151d30;
+      --surface-hover: #1d2842;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
       --text: #f1f5f9;
       --text-muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #60a5fa;
-      --accent-soft: rgba(59, 130, 246, 0.18);
+      --accent-soft: rgba(59, 130, 246, 0.16);
       --danger: #f87171;
-      --danger-soft: rgba(239, 68, 68, 0.14);
+      --danger-soft: rgba(239, 68, 68, 0.13);
       --success: #22c55e;
-      --success-soft: rgba(34, 197, 94, 0.16);
+      --success-soft: rgba(34, 197, 94, 0.14);
       --warning: #fbbf24;
-      --warning-soft: rgba(245, 158, 11, 0.16);
-      --glass-bg: rgba(12, 18, 31, 0.86);
-      --glass-border: rgba(148, 163, 184, 0.22);
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.48);
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --glass-bg: rgba(13, 19, 32, 0.88);
+      --glass-border: rgba(148, 163, 184, 0.2);
+      --shadow: 0 8px 26px rgba(0, 0, 0, 0.44);
       --label-bg: rgba(11, 17, 30, 0.92);
       --label-text: #f8fafc;
     }
@@ -64,12 +65,12 @@
     * {
       box-sizing: border-box;
       scrollbar-width: thin;
-      scrollbar-color: var(--border) transparent;
+      scrollbar-color: var(--border-strong) transparent;
     }
 
     *::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
     }
 
     *::-webkit-scrollbar-track {
@@ -225,6 +226,7 @@
     }
 
     input[type="text"],
+    input[type="password"],
     input[type="number"],
     textarea,
     select {
@@ -241,6 +243,7 @@
     }
 
     input[type="text"]:focus,
+    input[type="password"]:focus,
     input[type="number"]:focus,
     textarea:focus,
     select:focus {
@@ -307,25 +310,36 @@
     }
 
     .btn-primary {
-      background: linear-gradient(180deg, #3b82f6, #2563eb);
-      border-color: #2563eb;
+      background: var(--accent);
+      border-color: var(--accent);
       color: #ffffff;
-      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.28);
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: linear-gradient(180deg, #60a5fa, #3b82f6);
-      border-color: #3b82f6;
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
 
     .btn-success {
-      background: linear-gradient(180deg, #22c55e, #16a34a);
-      border-color: #16a34a;
+      background: var(--success);
+      border-color: var(--success);
       color: #ffffff;
     }
 
     .btn-success:hover:not(:disabled) {
       filter: brightness(1.06);
+    }
+
+    .btn-subtle-success {
+      background: var(--success-soft);
+      border-color: rgba(22, 163, 74, 0.28);
+      color: var(--success);
+    }
+
+    .btn-subtle-success:hover:not(:disabled) {
+      background: rgba(22, 163, 74, 0.2);
+      border-color: var(--success);
     }
 
     .btn-warning {
@@ -574,6 +588,14 @@
       margin-right: auto;
       height: 24px;
       padding: 2px 8px;
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .category-header .btn-xs:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
     }
 
     .category-body {
@@ -1218,13 +1240,13 @@
     }
 
     .map-toolbar .btn {
-      border-radius: 8px;
+      border-radius: 7px;
       border-color: transparent;
       background: transparent;
-      padding: 4px 8px;
-      font-size: 11.5px;
+      padding: 3px 7px;
+      font-size: 11px;
       font-weight: 600;
-      height: 28px;
+      height: 27px;
     }
 
     .map-toolbar .btn:hover:not(:disabled) {
@@ -1287,12 +1309,12 @@
     }
 
     .map-toolbar input.map-jump-input {
-      width: 122px;
-      min-width: 100px;
-      flex: 0 0 122px;
-      border-radius: 8px;
-      padding: 3px 8px;
-      height: 28px;
+      width: 114px;
+      min-width: 96px;
+      flex: 0 0 114px;
+      border-radius: 7px;
+      padding: 3px 7px;
+      height: 27px;
       font-size: 11px;
       line-height: 1.3;
       background: var(--surface);
@@ -1398,6 +1420,14 @@
 
     .map-box-edit-bar.visible {
       display: inline-flex;
+    }
+
+    @media (min-width: 960px) {
+      .map-wrap.poi-open .map-status-bar,
+      .map-wrap.poi-open .map-box-edit-bar {
+        left: calc((100% - 452px) / 2);
+        max-width: calc(100% - 472px);
+      }
     }
 
     .draw-preset-btn {
@@ -1867,17 +1897,29 @@
     }
 
     .selection-bar {
-      background: var(--warning-soft);
-      border: 1px solid var(--warning);
-      border-radius: 7px;
-      padding: 8px 9px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 9px 10px;
       display: none;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .selection-bar.visible {
       display: flex;
+    }
+
+    .selection-bar .row-wrap {
+      gap: 4px;
+    }
+
+    .selection-bar .row-wrap .btn {
+      height: 25px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      border-radius: 6px;
     }
 
     .selection-bar .row-wrap .grow {
@@ -2551,17 +2593,87 @@
     }
 
     .poi-list {
-      flex: 1;
-      min-height: 120px;
-      max-height: 270px;
+      flex: 1 1 auto;
+      min-height: 180px;
+      max-height: none;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 6px;
       background: var(--panel-bg);
+    }
+
+    .poi-action-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 9px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+    }
+
+    .poi-action-strip .btn {
+      height: 26px;
+      padding: 2px 8px;
+      font-size: 11px;
+    }
+
+    .poi-options-box {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 9px;
+      background: var(--panel-bg);
+      font-size: 11px;
+    }
+
+    .poi-options-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      list-style: none;
+    }
+
+    .poi-options-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .poi-options-box summary::after {
+      content: "▾";
+      font-size: 10px;
+      opacity: 0.7;
+      transition: transform 0.15s ease;
+    }
+
+    .poi-options-box[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .poi-options-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .poi-footer-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
 
     .poi-row {
@@ -2569,16 +2681,18 @@
       align-items: flex-start;
       justify-content: space-between;
       gap: 6px;
-      padding: 5px 7px;
-      border-radius: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface);
       font-size: 11.5px;
       cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
     }
 
     .poi-row:hover {
       border-color: var(--accent);
+      background: var(--surface-hover);
     }
 
     .poi-row-main {
@@ -2839,6 +2953,95 @@
       color: var(--text-muted);
       user-select: none;
     }
+
+    /* Collapsible Advanced UI Toggle (keeps everyday UI clean & uncluttered) */
+    body:not([data-advanced-ui="on"]) .adv-only:not(.btn-primary) {
+      display: none !important;
+    }
+
+    .advanced-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .advanced-drawer[open] {
+      border-color: var(--border-strong);
+    }
+
+    .advanced-drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .advanced-drawer > summary:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .advanced-drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced-drawer-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 600;
+      font-size: 10.5px;
+    }
+
+    .advanced-drawer-caret {
+      font-size: 10px;
+      opacity: 0.7;
+      transition: transform 0.16s ease;
+    }
+
+    .advanced-drawer[open] .advanced-drawer-caret {
+      transform: rotate(180deg);
+    }
+
+    .advanced-drawer-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 0 10px 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .advanced-drawer-body .card {
+      background: var(--panel-bg);
+    }
+
+    .adv-hint-box {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      background: var(--panel-bg);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .adv-hint-box strong {
+      color: var(--text);
+    }
   </style>
 </head>
 <body>
@@ -2898,11 +3101,11 @@
           </button>
           <button
             type="button"
-            class="btn btn-xs btn-success"
+            class="btn btn-xs btn-subtle-success"
             id="saveNewProjectBtn"
             title="Save current project and start a brand-new blank project"
           >
-            ✨ Save &amp; New
+            + Save &amp; New
           </button>
         </div>
         <div class="row" style="gap: 5px">
@@ -3692,7 +3895,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="warpSelectedBtn"
                 title="Pull each of the 4 outer corners independently onto the real map corners to fix skewed or tilted photo plans"
                 style="display: none"
@@ -3701,7 +3904,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="pinFitBtn"
                 title="Pin spots on your boxes to exact real houses on the satellite map (2, 3, 4+ points rubber-sheet fit)"
                 style="display: none"
@@ -3710,7 +3913,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="ghostSelectedBtn"
                 title="Toggle sheer transparent fill so satellite houses remain clearly visible underneath"
                 style="display: none"
@@ -3719,7 +3922,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="autoSkewBtn"
                 title="Auto-calculate street angle & slant/skew directly from Google Satellite or a drawn road and apply it"
                 style="display: none"
@@ -3780,108 +3983,124 @@
           </div>
         </section>
 
-        <!-- 4. RULER TOOL -->
-        <section class="card">
-          <div class="card-title-row">
-            <h2 class="card-title">3. Measure (Ruler)</h2>
-            <button type="button" class="btn btn-xs" id="toggleRulerBtn">
-              Start ruler
-            </button>
-          </div>
-
-          <div class="ruler-readout">
-            <div class="hint" id="rulerHint">
-              Click <strong>Start ruler</strong>, then click two points on the
-              map.
+        <!-- COLLAPSIBLE ADVANCED TOOLS (BOX-FIT, EXTRA BASEMAPS, RULER & EXPORT ALL) -->
+        <details class="advanced-drawer" id="advancedToolsDetails">
+          <summary>
+            <span>⚙ Advanced</span>
+            <span class="advanced-drawer-meta">
+              <span class="badge" id="advancedStateBadge">Off</span>
+              <span class="advanced-drawer-caret">▾</span>
+            </span>
+          </summary>
+          <div class="advanced-drawer-body">
+            <div class="adv-hint-box">
+              Shows <strong>Fit 4 Corners</strong>, <strong>Pin Fit</strong>, <strong>Auto Slant</strong>, <strong>Ghost</strong>, extra basemaps (Esri Live/Clarity/Hybrid, Bing, Live Google API), plus bulk tools below.
             </div>
-            <div class="ruler-metrics">
-              <span id="rulerDistOut">Dist: -</span>
-              <span id="rulerBearingOut">Heading: -</span>
-            </div>
-          </div>
 
-          <div class="row">
-            <button
-              type="button"
-              class="btn btn-primary btn-sm grow"
-              id="useMeasurementBtn"
-              disabled
-            >
-              Use this measurement
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="clearRulerBtn"
-              disabled
-            >
-              Clear
-            </button>
-          </div>
-        </section>
+            <!-- 3. RULER TOOL -->
+            <section class="card">
+              <div class="card-title-row">
+                <h2 class="card-title">Measure (Ruler)</h2>
+                <button type="button" class="btn btn-xs" id="toggleRulerBtn">
+                  Start ruler
+                </button>
+              </div>
 
-        <!-- 5. EXPORT ALL VISIBLE -->
-        <section class="card">
-          <div class="card-title-row">
-            <h2 class="card-title">4. Export All Visible</h2>
+              <div class="ruler-readout">
+                <div class="hint" id="rulerHint">
+                  Click <strong>Start ruler</strong>, then click two points on the
+                  map.
+                </div>
+                <div class="ruler-metrics">
+                  <span id="rulerDistOut">Dist: -</span>
+                  <span id="rulerBearingOut">Heading: -</span>
+                </div>
+              </div>
+
+              <div class="row">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm grow"
+                  id="useMeasurementBtn"
+                  disabled
+                >
+                  Use this measurement
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="clearRulerBtn"
+                  disabled
+                >
+                  Clear
+                </button>
+              </div>
+            </section>
+
+            <!-- 4. EXPORT ALL VISIBLE -->
+            <section class="card">
+              <div class="card-title-row">
+                <h2 class="card-title">Export All Visible</h2>
+              </div>
+              <div class="hint" id="exportSummary">No visible layers</div>
+              <div class="export-grid">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="exportAllKmlBtn"
+                >
+                  KML (Google Earth)
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="exportAllCsvBtn"
+                  title="Export visible layers as Microsoft Excel (.xlsx)"
+                >
+                  Excel (.xlsx)
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="exportAllGeojsonBtn"
+                >
+                  GeoJSON
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  id="copyAllCoordsBtn"
+                >
+                  Copy lat, long
+                </button>
+              </div>
+              <div class="row" style="gap: 6px; margin-top: 2px">
+                <button
+                  type="button"
+                  class="btn btn-xs grow"
+                  id="exportArchiveJsonBtn"
+                  title="Download full backup (.json) of all active &amp; archived layers"
+                >
+                  💾 Save Backup (.json)
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-xs grow"
+                  id="importArchiveJsonBtn"
+                  title="Restore layers and categories from a .json backup file"
+                >
+                  📂 Load Backup (.json)
+                </button>
+                <input
+                  type="file"
+                  id="importArchiveJsonInput"
+                  accept=".json,application/json"
+                  style="display: none"
+                />
+              </div>
+            </section>
           </div>
-          <div class="hint" id="exportSummary">No visible layers</div>
-          <div class="export-grid">
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="exportAllKmlBtn"
-            >
-              KML (Google Earth)
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="exportAllCsvBtn"
-              title="Export visible layers as Microsoft Excel (.xlsx)"
-            >
-              Excel (.xlsx)
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="exportAllGeojsonBtn"
-            >
-              GeoJSON
-            </button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              id="copyAllCoordsBtn"
-            >
-              Copy lat, long
-            </button>
-          </div>
-          <div class="row" style="gap: 6px; margin-top: 2px">
-            <button
-              type="button"
-              class="btn btn-xs grow"
-              id="exportArchiveJsonBtn"
-              title="Download full backup (.json) of all active &amp; archived layers"
-            >
-              💾 Save Backup (.json)
-            </button>
-            <button
-              type="button"
-              class="btn btn-xs grow"
-              id="importArchiveJsonBtn"
-              title="Restore layers and categories from a .json backup file"
-            >
-              📂 Load Backup (.json)
-            </button>
-            <input
-              type="file"
-              id="importArchiveJsonInput"
-              accept=".json,application/json"
-              style="display: none"
-            />
-          </div>
-        </section>
+        </details>
       </div>
     </aside>
 
@@ -4037,11 +4256,12 @@
       <div class="map-box-edit-bar" id="mapBoxEditBar" aria-label="Selected boxes quick alignment bar">
         <span id="mapBoxEditCount" style="font-size: 11.5px; font-weight: 700; padding: 0 4px">0 boxes</span>
         <button type="button" class="btn btn-xs" id="mapPlanPhotoBtn" style="display: none" title="Show/hide uploaded villa plan photo right behind boxes over Google Satellite">🖼 Plan Photo</button>
-        <button type="button" class="btn btn-xs" id="mapGhostBtn" title="Make boxes sheer transparent so satellite roofs show clearly underneath">👁 Ghost</button>
-        <button type="button" class="btn btn-xs btn-primary" id="mapPinFitBtn" title="Pin corners on your plan/boxes directly onto real houses on Google Map">📌 Pin Fit</button>
-        <button type="button" class="btn btn-xs" id="mapWarpBtn" title="Drag 4 numbered corners + 4 side edge sliders onto real land edges">⬡ 4-Corner</button>
-        <button type="button" class="btn btn-xs" id="mapAutoSkewBtn" title="Click 3 corners on Google Map to auto-move, resize, rotate &amp; slant">⚡ 3-Click Fit</button>
+        <button type="button" class="btn btn-xs adv-only" id="mapGhostBtn" title="Make boxes sheer transparent so satellite roofs show clearly underneath">👁 Ghost</button>
+        <button type="button" class="btn btn-xs adv-only" id="mapPinFitBtn" title="Pin corners on your plan/boxes directly onto real houses on Google Map">📌 Pin Fit</button>
+        <button type="button" class="btn btn-xs adv-only" id="mapWarpBtn" title="Drag 4 numbered corners + 4 side edge sliders onto real land edges">⬡ 4-Corner</button>
+        <button type="button" class="btn btn-xs adv-only" id="mapAutoSkewBtn" title="Click 3 corners on Google Map to auto-move, resize, rotate &amp; slant">⚡ 3-Click Fit</button>
         <button type="button" class="btn btn-xs btn-success" id="mapQueryPinsBtn" title="Query every map place pin (Name, Lat, Long) inside selected box(es) (Q)">📍 Query Pins</button>
+        <button type="button" class="btn btn-xs" id="mapToggleAdvBtn" title="Show/hide advanced box-fit tools (Ghost, Pin Fit, 4-Corner, 3-Click Fit)">⚙ More</button>
         <button type="button" class="btn btn-xs" id="mapDoneBoxBtn" title="Finish editing selection (Esc)">✓ Done</button>
       </div>
 
@@ -4256,57 +4476,66 @@
       </div>
     </div>
     <div class="poi-drawer-body">
-      <div class="grid-2">
-        <div>
-          <label class="field-label" for="poiScopeSelect">Target blocks</label>
-          <select id="poiScopeSelect">
-            <option value="selected">Selected box(es)</option>
-            <option value="all">All visible boxes &amp; tracks</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label" for="poiBufferM">Edge buffer (m)</label>
-          <input type="number" id="poiBufferM" min="0" max="100" step="1" value="0" title="0 = strictly inside drawn box only" />
-        </div>
-      </div>
-
-      <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center">
-        <label class="checkbox-row" style="font-size: 11.5px" title="Include your own dot layers / jump pins inside the box">
-          <input type="checkbox" id="poiIncludeWorkspaceChk" />
-          <span>Workspace pins</span>
-        </label>
-        <label class="checkbox-row" style="font-size: 11.5px">
-          <input type="checkbox" id="poiShowPreviewChk" checked />
-          <span>Show pins</span>
-        </label>
-        <label class="checkbox-row" style="font-size: 11.5px; opacity: 0.9" title="Strictly enforced: tracks &amp; displays ONLY commercial businesses and public facilities (shops, malls, supermarkets, markets, restaurants, cafes, hotels, banks, hospitals, schools, universities, government offices, police stations, parks, entertainment). Automatically excludes residential houses, apartments, condos, house numbers, empty buildings &amp; non-POIs.">
-          <input type="checkbox" id="poiCommercialOnlyChk" checked disabled />
-          <span>Commercial &amp; Public POIs only</span>
-        </label>
-        <label class="checkbox-row" style="font-size: 11.5px" title="Skip unlisted ghost/spam pins and multi-pin mall-centroid stack dumps (uncheck to inspect all)">
-          <input type="checkbox" id="poiDropStackedChk" checked />
-          <span>Filter ghost &amp; stacked</span>
-        </label>
-        <label class="checkbox-row" style="font-size: 11.5px" title="Show only Google Popularity/Text Search major pins (hides obscure stacked stalls)">
-          <input type="checkbox" id="poiProminentOnlyChk" />
-          <span>Major pins only</span>
-        </label>
-        <select id="poiMinConfSelect" style="display: none" title="Filter Overture Maps place confidence">
-          <option value="0" selected>All real pins</option>
-          <option value="0.45">Verified (≥45%)</option>
-          <option value="0.7">High only (≥70%)</option>
-        </select>
-        <select id="poiCoordModeSelect" style="font-size: 11px; padding: 3px 6px; width: auto" title="Auto-Verified Map Icon = checks scanned pins against actual Google Map icons and auto-fixes shifted pins (default); Raw Google API = original API location; Entrance / Curb = street arrival">
-          <option value="visual" selected>Pin: Auto-Verified Map Icon</option>
-          <option value="exact">Pin: Raw Google API</option>
-          <option value="entrance">Pin: Entrance / Curb (Auto)</option>
-        </select>
-        <button type="button" class="btn btn-xs" id="poiClearOverridesBtn" style="display: none" title="Clear all locally saved pin snap overrides and restore original Google API coordinates">↺ Reset 0 Saved</button>
+      <div class="poi-action-strip">
         <button type="button" class="btn btn-xs" id="poiReviewBtn" disabled title="Deep Review Mode: step through pins (highest-offset first), click exact icon spot to snap &amp; save forever, or press Enter to keep">🔍 Review</button>
         <button type="button" class="btn btn-xs" id="poiStraightenBtn" disabled title="Align scanned pin dots onto a clean straight line along the storefront row while keeping full hover &amp; popup details">📏 Straighten</button>
         <button type="button" class="btn btn-xs" id="poiUnstraightenBtn" style="display: none" title="Undo pin straightening and restore exact pre-aligned coordinates">↺ Undo Line</button>
+        <button type="button" class="btn btn-xs" id="poiClearOverridesBtn" style="display: none" title="Clear all locally saved pin snap overrides and restore original Google API coordinates">↺ Reset 0 Saved</button>
         <button type="button" class="btn btn-xs" id="poiPickMapBtn" style="margin-left: auto" title="Click any visible Google Map icon to snap/capture its exact visual Lat, Long (with 🌐 Live Google ON, 1-click snaps directly by exact Place ID)">🎯 Snap / Pick</button>
       </div>
+
+      <details class="poi-options-box" id="poiOptionsDetails">
+        <summary>⚙ Scan options &amp; filters</summary>
+        <div class="poi-options-body">
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="poiScopeSelect">Target blocks</label>
+              <select id="poiScopeSelect">
+                <option value="selected">Selected box(es)</option>
+                <option value="all">All visible boxes &amp; tracks</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="poiBufferM">Edge buffer (m)</label>
+              <input type="number" id="poiBufferM" min="0" max="100" step="1" value="0" title="0 = strictly inside drawn box only" />
+            </div>
+          </div>
+
+          <select id="poiCoordModeSelect" style="font-size: 11px; padding: 4px 7px" title="Auto-Verified Map Icon = checks scanned pins against actual Google Map icons and auto-fixes shifted pins (default); Raw Google API = original API location; Entrance / Curb = street arrival">
+            <option value="visual" selected>Pin: Auto-Verified Map Icon</option>
+            <option value="exact">Pin: Raw Google API</option>
+            <option value="entrance">Pin: Entrance / Curb (Auto)</option>
+          </select>
+
+          <div class="row" style="gap: 8px; flex-wrap: wrap; align-items: center">
+            <label class="checkbox-row" style="font-size: 11px" title="Include your own dot layers / jump pins inside the box">
+              <input type="checkbox" id="poiIncludeWorkspaceChk" />
+              <span>Workspace pins</span>
+            </label>
+            <label class="checkbox-row" style="font-size: 11px">
+              <input type="checkbox" id="poiShowPreviewChk" checked />
+              <span>Show pins</span>
+            </label>
+            <label class="checkbox-row" style="font-size: 11px; opacity: 0.9" title="Strictly enforced: tracks &amp; displays ONLY commercial businesses and public facilities (shops, malls, supermarkets, markets, restaurants, cafes, hotels, banks, hospitals, schools, universities, government offices, police stations, parks, entertainment). Automatically excludes residential houses, apartments, condos, house numbers, empty buildings &amp; non-POIs.">
+              <input type="checkbox" id="poiCommercialOnlyChk" checked disabled />
+              <span>Commercial &amp; Public POIs only</span>
+            </label>
+            <label class="checkbox-row" style="font-size: 11px" title="Skip unlisted ghost/spam pins and multi-pin mall-centroid stack dumps (uncheck to inspect all)">
+              <input type="checkbox" id="poiDropStackedChk" checked />
+              <span>Filter ghost &amp; stacked</span>
+            </label>
+            <label class="checkbox-row" style="font-size: 11px" title="Show only Google Popularity/Text Search major pins (hides obscure stacked stalls)">
+              <input type="checkbox" id="poiProminentOnlyChk" />
+              <span>Major pins only</span>
+            </label>
+            <select id="poiMinConfSelect" style="display: none" title="Filter Overture Maps place confidence">
+              <option value="0" selected>All real pins</option>
+              <option value="0.45">Verified (≥45%)</option>
+              <option value="0.7">High only (≥70%)</option>
+            </select>
+          </div>
+        </div>
+      </details>
 
       <details class="poi-key-box" id="poiGoogleKeyDetails" open>
         <summary>🔑 Google Maps Places API Key (<span id="poiGoogleKeyState">Required for Google pin scan</span>)</summary>
@@ -4318,7 +4547,7 @@
           <button type="button" class="btn btn-xs btn-primary" id="poiSaveKeyBtn">Save</button>
           <button type="button" class="btn btn-xs" id="poiClearKeyBtn">Clear</button>
         </div>
-        <label class="checkbox-row" style="font-size: 11.5px; margin-top: 6px" title="Scan using Google Places API only">
+        <label class="checkbox-row" style="font-size: 11px; margin-top: 6px" title="Scan using Google Places API only">
           <input type="checkbox" id="poiGoogleOnlyChk" checked disabled />
           <span>Google Maps API only (exact map names &amp; coords)</span>
         </label>
@@ -4329,28 +4558,31 @@
 
       <div class="row" style="gap: 5px">
         <input type="text" id="poiSearchInput" class="grow" placeholder="Filter pins by name or type..." />
-        <select id="poiFormatSelect" style="width: 140px" title="Output text format">
-          <option value="name_lat_lon">Name, Lat, Long</option>
-          <option value="paren">(Name, Lat, Long)</option>
-          <option value="tsv">Name [TAB] Coords</option>
-          <option value="coords">Lat, Long only</option>
-        </select>
         <span class="badge" id="poiCountBadge">0 pins</span>
+        <button type="button" class="btn btn-xs" id="poiClearResultsBtn" disabled title="Clear captured pins list">Clear</button>
       </div>
 
       <div class="poi-list" id="poiResultsList">
-        <div class="hint" style="padding: 8px; text-align: center">No pins queried yet.</div>
+        <div class="hint" style="padding: 12px; text-align: center">No pins queried yet.</div>
       </div>
 
-      <div>
-        <div class="card-title-row" style="margin-bottom: 4px">
-          <label class="field-label" for="poiOutputTa" style="margin: 0">Captured Output (Ready to Copy)</label>
-          <button type="button" class="btn btn-xs" id="poiClearResultsBtn" disabled>Clear</button>
+      <details class="poi-options-box" id="poiOutputDetails">
+        <summary>📄 Text output &amp; format</summary>
+        <div class="poi-options-body">
+          <div class="row" style="gap: 6px">
+            <label class="field-label" for="poiFormatSelect" style="margin: 0; white-space: nowrap">Format</label>
+            <select id="poiFormatSelect" class="grow" title="Output text format">
+              <option value="name_lat_lon">Name, Lat, Long</option>
+              <option value="paren">(Name, Lat, Long)</option>
+              <option value="tsv">Name [TAB] Coords</option>
+              <option value="coords">Lat, Long only</option>
+            </select>
+          </div>
+          <textarea class="poi-output-ta" id="poiOutputTa" readonly placeholder="Home Coordy AEON Sen Sok City, 11.598807216743255, 104.8846861690146"></textarea>
         </div>
-        <textarea class="poi-output-ta" id="poiOutputTa" readonly placeholder="Home Coordy AEON Sen Sok City, 11.598807216743255, 104.8846861690146"></textarea>
-      </div>
+      </details>
 
-      <div class="row" style="gap: 5px; flex-wrap: wrap">
+      <div class="poi-footer-bar">
         <button type="button" class="btn btn-xs btn-primary grow" id="poiCopyAllBtn" disabled>📋 Copy All</button>
         <button type="button" class="btn btn-xs btn-success" id="poiSaveLayerBtn" disabled title="Save all captured pins as a named dot layer on the map">➕ Save Layer</button>
         <button type="button" class="btn btn-xs" id="poiDownloadCsvBtn" disabled title="Export queried pins as Microsoft Excel (.xlsx)">⬇ Excel</button>
@@ -6389,7 +6621,10 @@ ${folders}
         mapWarpBtn: document.getElementById("mapWarpBtn"),
         mapAutoSkewBtn: document.getElementById("mapAutoSkewBtn"),
         mapQueryPinsBtn: document.getElementById("mapQueryPinsBtn"),
+        mapToggleAdvBtn: document.getElementById("mapToggleAdvBtn"),
         mapDoneBoxBtn: document.getElementById("mapDoneBoxBtn"),
+        advancedToolsDetails: document.getElementById("advancedToolsDetails"),
+        advancedStateBadge: document.getElementById("advancedStateBadge"),
         mapQueryPinsToolbarBtn: document.getElementById("mapQueryPinsToolbarBtn"),
         mapLiveGoogleBtn: document.getElementById("mapLiveGoogleBtn"),
         openHaBoxBtn: document.getElementById("openHaBoxBtn"),
@@ -6787,14 +7022,30 @@ ${folders}
         lastZoom: NaN,
       };
 
-      const osmStreets = L.tileLayer(
-        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-          attribution: "&copy; OpenStreetMap contributors",
-          maxZoom: 22,
-          maxNativeZoom: 19,
-        }
-      );
+      const OSM_TILE_URLS = [
+        "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
+        "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+      ];
+      let osmTileFallbackIdx = 0;
+      let osmTileErrCount = 0;
+      const osmStreets = L.tileLayer(OSM_TILE_URLS[0], {
+        subdomains: "abc",
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 22,
+        maxNativeZoom: 20,
+        crossOrigin: true,
+      });
+      if (typeof osmStreets.on === "function") {
+        osmStreets.on("tileerror", () => {
+          osmTileErrCount++;
+          if (osmTileErrCount >= 4 && osmTileFallbackIdx + 1 < OSM_TILE_URLS.length) {
+            osmTileErrCount = 0;
+            osmTileFallbackIdx++;
+            osmStreets.setUrl(OSM_TILE_URLS[osmTileFallbackIdx]);
+          }
+        });
+      }
 
       const baseLayers = {
         "Satellite (Esri Latest · Wayback)": esriWaybackLatest,
@@ -6866,9 +7117,93 @@ ${folders}
       esriWaybackLatest.addTo(map);
       refreshLatestWaybackLayer();
 
+      const CORE_BASE_LAYER_NAMES = new Set([
+        "Hybrid (Google)",
+        "Satellite (Google)",
+        "Satellite (Esri Latest · Wayback)",
+        "Streets (OpenStreetMap)",
+      ]);
+      const ADVANCED_UI_STORAGE_KEY = "gps_shifter_advanced_ui_v1";
+
+      function readAdvancedUiPref() {
+        try {
+          return localStorage.getItem(ADVANCED_UI_STORAGE_KEY) === "1";
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const initialAdvancedUi = readAdvancedUiPref();
+      const visibleBaseLayers = {};
+      for (const [name, lyr] of Object.entries(baseLayers)) {
+        if (initialAdvancedUi || CORE_BASE_LAYER_NAMES.has(name) || state.baseLayer === name) {
+          visibleBaseLayers[name] = lyr;
+        }
+      }
+
       const baseLayersControl = L.control
-        .layers(baseLayers, null, { position: "topright" })
+        .layers(visibleBaseLayers, null, { position: "topright" })
         .addTo(map);
+
+      function syncAdvancedBasemaps(enabled) {
+        if (!baseLayersControl) return;
+        const canAdd = typeof baseLayersControl.addBaseLayer === "function";
+        const canRem = typeof baseLayersControl.removeLayer === "function";
+        for (const [name, lyr] of Object.entries(baseLayers)) {
+          if (CORE_BASE_LAYER_NAMES.has(name)) continue;
+          if (enabled) {
+            if (canAdd) {
+              try { baseLayersControl.removeLayer(lyr); } catch (_) {}
+              try { baseLayersControl.addBaseLayer(lyr, name); } catch (_) {}
+            }
+          } else if (state.baseLayer !== name && canRem) {
+            try { baseLayersControl.removeLayer(lyr); } catch (_) {}
+          }
+        }
+        if (typeof baseLayersControl._update === "function") {
+          try { baseLayersControl._update(); } catch (_) {}
+        }
+      }
+
+      function applyAdvancedUiState(enabled, opts = {}) {
+        const on = Boolean(enabled);
+        if (document.body && typeof document.body.setAttribute === "function") {
+          if (on) document.body.setAttribute("data-advanced-ui", "on");
+          else if (typeof document.body.removeAttribute === "function") {
+            document.body.removeAttribute("data-advanced-ui");
+          }
+        }
+        if (el.advancedToolsDetails && el.advancedToolsDetails.open !== on) {
+          el.advancedToolsDetails.open = on;
+        }
+        if (el.advancedStateBadge) {
+          el.advancedStateBadge.textContent = on ? "On" : "Off";
+        }
+        if (el.mapToggleAdvBtn) {
+          el.mapToggleAdvBtn.classList.toggle("active", on);
+          el.mapToggleAdvBtn.textContent = on ? "⚙ Less" : "⚙ More";
+        }
+        syncAdvancedBasemaps(on);
+        if (opts.persist !== false) {
+          try {
+            if (on) localStorage.setItem(ADVANCED_UI_STORAGE_KEY, "1");
+            else localStorage.removeItem(ADVANCED_UI_STORAGE_KEY);
+          } catch (_) {}
+        }
+      }
+
+      if (el.advancedToolsDetails) {
+        el.advancedToolsDetails.addEventListener("toggle", () => {
+          applyAdvancedUiState(Boolean(el.advancedToolsDetails.open));
+        });
+      }
+      if (el.mapToggleAdvBtn) {
+        el.mapToggleAdvBtn.addEventListener("click", () => {
+          const isOn = Boolean(document.body && document.body.getAttribute && document.body.getAttribute("data-advanced-ui") === "on");
+          applyAdvancedUiState(!isOn);
+        });
+      }
+      applyAdvancedUiState(initialAdvancedUi, { persist: false });
 
       function updateLiveGoogleBtnUi() {
         if (!el.mapLiveGoogleBtn) return;
@@ -23714,6 +24049,64 @@ ${folders}
         return { verifiedCount, revisedCount, detectedIconCount: icons.length, detectedIcons: icons };
       }
 
+      /** Strictly exclude Chinese-name Google pins that do not visibly appear as an icon on Google Map tiles (z20-22). */
+      const CHINESE_CHAR_RX = /[\u4E00-\u9FFF\u3400-\u4DBF]/;
+
+      function hasChineseNameChars(name) {
+        return CHINESE_CHAR_RX.test(String(name || ""));
+      }
+
+      function flagUnverifiedChineseNoIconPins(pins, detectedIcons, tilesLoaded = 0) {
+        const list = Array.isArray(pins) ? pins : [];
+        const icons = Array.isArray(detectedIcons) ? detectedIcons : [];
+        for (const p of list) {
+          if (p) p.isUnverifiedChineseNoIcon = false;
+        }
+        // Only enforce visual-icon requirement when Google Map tiles actually loaded cleanly
+        if (!tilesLoaded || tilesLoaded <= 0) return 0;
+
+        let flagged = 0;
+        for (const p of list) {
+          if (!p || p.source !== "Google" || p.snapped) continue;
+          if (!hasChineseNameChars(p.name)) continue;
+          // 1. Already matched a visible Google Map icon during 5-pass z20-22 verification
+          if (p.visualVerified) continue;
+
+          // 2. Check if any unclaimed visible Google Map icon sits within 5.0m of the pin
+          //    (or a color-compatible icon within 2.5m on dense multi-floor buildings)
+          const pLat = Number.isFinite(p.lat) ? p.lat : p.apiLat;
+          const pLon = Number.isFinite(p.lon) ? p.lon : p.apiLon;
+          const aLat = Number.isFinite(p.apiLat) ? p.apiLat : pLat;
+          const aLon = Number.isFinite(p.apiLon) ? p.apiLon : pLon;
+          const pinRgb = Array.isArray(p.iconRgb) ? p.iconRgb : parseHexRgb(p.iconColor);
+          let hasVisibleMapIcon = false;
+          if (Number.isFinite(pLat) && Number.isFinite(pLon)) {
+            for (const ic of icons) {
+              if (!ic || !Number.isFinite(ic.lat) || !Number.isFinite(ic.lon)) continue;
+              const dCur = vincentyInverse(pLat, pLon, ic.lat, ic.lon).distance;
+              const dApi =
+                Number.isFinite(aLat) && Number.isFinite(aLon)
+                  ? vincentyInverse(aLat, aLon, ic.lat, ic.lon).distance
+                  : dCur;
+              const dMin = Math.min(dCur, dApi);
+              if (!ic.claimed && dMin <= 5.0) {
+                hasVisibleMapIcon = true;
+                break;
+              }
+              if (pinRgb && isGoogleIconColorCompatible(pinRgb, ic.rgb, 65) && dMin <= 2.5) {
+                hasVisibleMapIcon = true;
+                break;
+              }
+            }
+          }
+          if (!hasVisibleMapIcon) {
+            p.isUnverifiedChineseNoIcon = true;
+            flagged++;
+          }
+        }
+        return flagged;
+      }
+
       /** Detect and flag Google mall-centroid stack dumps (>=3 pins piled on the exact same <=0.55m spot).
        *  Keeps the single true visual-icon owner (if a Google Map icon sits there); flags excess unplaced centroid riders as isStackedCluster=true! */
       function flagGoogleStackedClusters(pins, detectedIcons) {
@@ -24117,7 +24510,7 @@ ${folders}
           const unverifiedFor22 = googlePins.filter((p) => {
             if (!p || p.snapped) return false;
             const rgb = Array.isArray(p.iconRgb) ? p.iconRgb : parseHexRgb(p.iconColor);
-            if (!rgb) return false;
+            if (!rgb) return hasChineseNameChars(p.name);
             return !prelimIcons.some(
               (ic) =>
                 isGoogleIconColorCompatible(rgb, ic.rgb, 65) &&
@@ -24635,6 +25028,7 @@ ${folders}
         targetBoxes: [],
         preStraightenSnap: null,
         straightenedGuideLatLngs: null,
+        previewHiddenAfterSave: false,
       };
 
       function writeStoredGooglePlacesKey(key) {
@@ -26350,6 +26744,9 @@ ${folders}
           if (p.businessStatus && p.businessStatus !== "OPERATIONAL") {
             return false;
           }
+          if (p.isUnverifiedChineseNoIcon) {
+            return false;
+          }
           // Strictly enforce commercial & public POI policy across ALL existing & newly collected POIs
           if (p.source !== "Workspace") {
             const ev = evaluateCommercialPoiQuality(
@@ -26469,6 +26866,7 @@ ${folders}
       function renderPoiPreviewOnMap() {
         poiPreviewGroup.clearLayers();
         poiPreviewMarkerById.clear();
+        if (poiQueryState.previewHiddenAfterSave) return;
         if (!el.poiShowPreviewChk || !el.poiShowPreviewChk.checked) return;
         const list = getFilteredPoiResults();
         const useDraggable = list.length <= 300 && typeof L.marker === "function" && typeof L.divIcon === "function";
@@ -26785,6 +27183,7 @@ ${folders}
         }
         updatePoiTargetBadge();
         if (el.poiQueryPanel) el.poiQueryPanel.classList.add("visible");
+        if (el.mapWrap) el.mapWrap.classList.add("poi-open");
         renderPoiResultsUi();
         if (opts.autoScan) {
           runPoiBoxScan();
@@ -26802,6 +27201,7 @@ ${folders}
         if (typeof closePoiReviewMode === "function") closePoiReviewMode(true);
         setPoiPickOnMap(false);
         if (el.poiQueryPanel) el.poiQueryPanel.classList.remove("visible");
+        if (el.mapWrap) el.mapWrap.classList.remove("poi-open");
         poiPreviewGroup.clearLayers();
       }
 
@@ -27051,6 +27451,7 @@ ${folders}
         if (el.poiShowPreviewChk && !el.poiShowPreviewChk.checked) {
           el.poiShowPreviewChk.checked = true;
         }
+        poiQueryState.previewHiddenAfterSave = false;
         focusPoiReviewIndex(0);
         return true;
       }
@@ -27238,9 +27639,11 @@ ${folders}
           poiQueryState.results = dedupeCapturedPins([...prevSnapped, ...collected]);
           poiQueryState.preStraightenSnap = null;
           poiQueryState.straightenedGuideLatLngs = null;
+          poiQueryState.previewHiddenAfterSave = false;
 
           let visualFixNote = "";
           let detectedIconsForStack = [];
+          let visualTilesLoaded = 0;
           if (!(signal && signal.aborted) && poiQueryState.results.length > 0) {
             setProgress(92, "Verifying pins against actual Google Map icons...");
             try {
@@ -27257,6 +27660,9 @@ ${folders}
               if (vRes && Array.isArray(vRes.detectedIcons)) {
                 detectedIconsForStack = vRes.detectedIcons;
               }
+              if (vRes && !vRes.skipped && Number.isFinite(vRes.tilesLoaded)) {
+                visualTilesLoaded = vRes.tilesLoaded;
+              }
               if (vRes && vRes.revisedCount > 0) {
                 visualFixNote = ` · auto-fixed ${vRes.revisedCount} shifted pin(s) to Google Map icons (${(vRes.verifiedCount || 0) + vRes.revisedCount} verified)`;
               } else if (vRes && vRes.verifiedCount > 0) {
@@ -27267,8 +27673,15 @@ ${folders}
             } catch (_) {}
           }
           // After visual auto-alignment moves real shifted pins off centroids, flag any remaining >=3 exact-spot Google centroid stack dumps
+          // AND exclude Chinese-name Google pins that do not visibly appear as an icon on the map
+          let chineseNoIconHidden = 0;
           if (poiQueryState.results.length > 0) {
             flagGoogleStackedClusters(poiQueryState.results, detectedIconsForStack);
+            chineseNoIconHidden = flagUnverifiedChineseNoIconPins(
+              poiQueryState.results,
+              detectedIconsForStack,
+              visualTilesLoaded
+            );
           }
           renderPoiResultsUi();
 
@@ -27280,9 +27693,13 @@ ${folders}
           const nonCommNote = skippedNonCommercial > 0 ? ` · excluded ${skippedNonCommercial} residential/non-POI` : "";
           const stackedNote = stackedHidden > 0 ? ` · filtered ${stackedHidden} stacked centroid duplicate(s)` : "";
           const ghostNote = ghostHidden > 0 ? ` · filtered ${ghostHidden} ghost pin(s)` : "";
+          const chineseNoIconNote =
+            chineseNoIconHidden > 0
+              ? ` · excluded ${chineseNoIconHidden} Chinese pin(s) with no map icon`
+              : "";
           setProgress(
             100,
-            `Captured ${shownPins.length} commercial/public POI(s) inside ${boxes.length} box(es)${visualFixNote}${nonCommNote}${stackedNote}${closedNote}${ghostNote}${googleNote}`
+            `Captured ${shownPins.length} commercial/public POI(s) inside ${boxes.length} box(es)${visualFixNote}${nonCommNote}${chineseNoIconNote}${stackedNote}${closedNote}${ghostNote}${googleNote}`
           );
           showToast(
             visualFixNote
@@ -27664,6 +28081,7 @@ ${folders}
           pin.straightened = true;
         }
         poiQueryState.straightenedGuideLatLngs = [fit.endA, fit.endB];
+        poiQueryState.previewHiddenAfterSave = false;
         renderPoiResultsUi();
         showToast(
           `📏 Straightened ${list.length} pin dot(s) onto a clean line — hover any dot to view details`
@@ -27688,6 +28106,7 @@ ${folders}
         }
         poiQueryState.preStraightenSnap = null;
         poiQueryState.straightenedGuideLatLngs = null;
+        poiQueryState.previewHiddenAfterSave = false;
         renderPoiResultsUi();
         showToast(`↺ Restored ${restored} pin(s) to pre-straightened coordinates`);
         return true;
@@ -27705,17 +28124,29 @@ ${folders}
             ? `📍 Pins: ${firstBox.name}`
             : `📍 Queried Pins (${state.nextLayerNum++})`;
         const color = PALETTE[state.colorIndex++ % PALETTE.length];
+        // Order saved pins geographically along the row's principal axis so the
+        // connecting line flows smoothly from one end to the other without zig-zagging.
+        let orderedList = list.slice();
+        if (orderedList.length >= 2) {
+          const axisFit = fitBestStraightLineMercator(orderedList);
+          if (axisFit && axisFit.projected.length === orderedList.length) {
+            orderedList = orderedList
+              .map((p, idx) => ({ p, t: axisFit.projected[idx].t }))
+              .sort((a, b) => a.t - b.t)
+              .map((item) => item.p);
+          }
+        }
         const newLayer = {
           id: "lyr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
           name: baseTitle,
           color,
           visible: true,
           kind: "points",
-          dotsOnly: true,
+          dotsOnly: false,
           poiLayer: true,
           closed: false,
           categoryId: null,
-          points: list.map((p) => ({
+          points: orderedList.map((p) => ({
             name: p.name,
             floor: p.floor || "",
             category: p.category || "",
@@ -27733,6 +28164,14 @@ ${folders}
         pushUndo(`Save ${list.length} queried pins to "${baseTitle}"`);
         state.layers.push(newLayer);
         lastActiveLayerId = newLayer.id;
+        // Hide initial scanned preview dots now that they live in the saved map layer
+        if (typeof poiReviewState !== "undefined" && poiReviewState && poiReviewState.active) {
+          closePoiReviewMode(true);
+        }
+        poiQueryState.straightenedGuideLatLngs = null;
+        poiQueryState.previewHiddenAfterSave = true;
+        poiPreviewGroup.clearLayers();
+        poiPreviewMarkerById.clear();
         saveState();
         renderLayersList();
         renderMapLayers();
@@ -27800,7 +28239,10 @@ ${folders}
         el.poiBufferM.addEventListener("change", renderPoiResultsUi);
       }
       if (el.poiShowPreviewChk) {
-        el.poiShowPreviewChk.addEventListener("change", renderPoiPreviewOnMap);
+        el.poiShowPreviewChk.addEventListener("change", () => {
+          if (el.poiShowPreviewChk.checked) poiQueryState.previewHiddenAfterSave = false;
+          renderPoiPreviewOnMap();
+        });
       }
       if (el.poiCommercialOnlyChk) {
         el.poiCommercialOnlyChk.addEventListener("change", renderPoiResultsUi);
