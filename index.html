@@ -34,7 +34,7 @@
       --label-bg: rgba(15, 23, 42, 0.88);
       --label-text: #ffffff;
       --radius: 10px;
-      --panel-width: 364px;
+      --panel-width: 336px;
     }
 
     [data-theme="dark"] {
@@ -370,7 +370,8 @@
       border-radius: 6px;
     }
 
-    .btn.active {
+    .btn.active,
+    .btn.active:hover:not(:disabled) {
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
@@ -393,7 +394,7 @@
       display: flex;
       align-items: center;
       gap: 3px;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       padding-top: 5px;
       border-top: 1px solid var(--border);
     }
@@ -1926,22 +1927,26 @@
 
     .mode-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 5px;
     }
 
     .mode-bar .btn {
-      flex-direction: column;
+      flex-direction: row;
       justify-content: center;
-      gap: 2px;
-      padding: 6px 3px;
-      font-size: 10.5px;
-      line-height: 1.15;
+      gap: 4px;
+      padding: 5px 6px;
+      font-size: 11px;
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      border-radius: 8px;
+      border-radius: 7px;
       background: var(--panel-bg);
+    }
+
+    .mode-bar .btn.sidebar-dup-tool {
+      display: none !important;
     }
 
     .mode-bar .btn.btn-danger {
@@ -2187,18 +2192,23 @@
       }
     }
 
-    @media (max-width: 1460px) {
+    @media (max-width: 1120px) {
       .leaflet-top {
-        top: 98px;
+        top: 96px;
       }
 
       .map-status-bar {
-        top: 98px;
+        top: 96px;
+      }
+    }
+
+    @media (max-width: 1460px) {
+      body[data-advanced-ui="on"] .leaflet-top {
+        top: 96px;
       }
 
-      .poi-drawer,
-      .habox-drawer {
-        top: 98px;
+      body[data-advanced-ui="on"] .map-status-bar {
+        top: 96px;
       }
     }
 
@@ -2952,8 +2962,28 @@
     }
 
     /* Collapsible Advanced UI Toggle (keeps everyday UI clean & uncluttered) */
-    body:not([data-advanced-ui="on"]) .adv-only:not(.btn-primary) {
+    body:not([data-advanced-ui="on"]) .adv-only:not(.btn-primary):not(.active) {
       display: none !important;
+    }
+
+    .projects-extra-row {
+      display: none;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .projects-bar.is-expanded .projects-extra-row {
+      display: flex;
+    }
+
+    .layer-item .layer-icon-group {
+      opacity: 0.72;
+      transition: opacity 0.14s ease;
+    }
+
+    .layer-item:hover .layer-icon-group,
+    .layer-item.is-selected .layer-icon-group {
+      opacity: 1;
     }
 
     .advanced-drawer {
@@ -3048,12 +3078,19 @@
       <div class="sidebar-header">
         <div class="brand">
           <h1>GPS Shift &amp; Plot</h1>
-          <span>WGS84 Geodesic Tool · v3</span>
         </div>
         <div class="header-actions">
           <button
             type="button"
-            class="btn btn-sm"
+            class="btn btn-xs"
+            id="headerAdvBtn"
+            title="Show/hide advanced tools (Delete mode, Ruler, Map Rotate, Box-Fit, KML/GeoJSON, extra basemaps)"
+          >
+            ⚙
+          </button>
+          <button
+            type="button"
+            class="btn btn-xs"
             id="themeToggleBtn"
             title="Switch light/dark theme"
           >
@@ -3061,15 +3098,15 @@
           </button>
           <button
             type="button"
-            class="btn btn-sm btn-danger"
+            class="btn btn-xs btn-danger"
             id="clearAllBtn"
             title="Delete all layers and saved state"
           >
-            Clear all
+            Clear
           </button>
           <button
             type="button"
-            class="btn btn-sm"
+            class="btn btn-xs"
             id="mobileCloseBtn"
             style="display: none"
             title="Hide panel to view map"
@@ -3094,29 +3131,38 @@
             id="saveProjectBtn"
             title="Save current project locally"
           >
-            💾 Save
+            Save
           </button>
+          <button
+            type="button"
+            class="btn btn-xs"
+            id="toggleProjectsMoreBtn"
+            title="Open, switch, or create a new project"
+            aria-expanded="false"
+          >
+            ▾
+          </button>
+        </div>
+        <div class="projects-extra-row">
+          <select id="savedProjectsSelect" class="grow" aria-label="Saved projects" style="font-size: 11px; padding: 3px 6px"></select>
+          <button type="button" class="btn btn-xs" id="loadProjectBtn" title="Open selected project" disabled>Open</button>
           <button
             type="button"
             class="btn btn-xs btn-subtle-success"
             id="saveNewProjectBtn"
             title="Save current project and start a brand-new blank project"
           >
-            + Save &amp; New
+            + New
           </button>
-        </div>
-        <div class="row" style="gap: 5px">
-          <select id="savedProjectsSelect" class="grow" aria-label="Saved projects" style="font-size: 11px; padding: 3px 6px"></select>
-          <button type="button" class="btn btn-xs" id="loadProjectBtn" title="Open selected project" disabled>Open</button>
           <button type="button" class="btn btn-xs btn-danger" id="deleteProjectBtn" title="Delete selected saved project" disabled>🗑</button>
         </div>
       </div>
 
       <div class="sidebar-scroll">
-        <!-- 1. PASTE COORDINATES -->
-        <section class="card" id="pasteCard">
+        <!-- 1. PASTE COORDINATES (collapsed by default to keep Layers front & center) -->
+        <section class="card is-collapsed" id="pasteCard">
           <div class="card-title-row">
-            <h2 class="card-title">1. Paste Coordinates</h2>
+            <h2 class="card-title">Paste Coordinates</h2>
             <div class="row" style="gap: 5px">
               <button
                 type="button"
@@ -3132,7 +3178,7 @@
                 id="togglePasteCardBtn"
                 title="Collapse or expand paste box"
               >
-                Hide
+                Show
               </button>
             </div>
           </div>
@@ -3422,7 +3468,7 @@
         <!-- 3. LAYERS & DOT TOOLS -->
         <section class="card">
           <div class="card-title-row">
-            <h2 class="card-title">2. Layers (<span id="layerCount">0</span>)</h2>
+            <h2 class="card-title">Layers (<span id="layerCount">0</span>)</h2>
             <div class="row" style="gap: 4px">
               <button
                 type="button"
@@ -3461,7 +3507,7 @@
           <div class="mode-bar">
             <button
               type="button"
-              class="btn btn-xs"
+              class="btn btn-xs sidebar-dup-tool"
               id="toggleSelectModeBtn"
               title="Click dots on map to select (Shift+click for range)"
             >
@@ -3469,19 +3515,11 @@
             </button>
             <button
               type="button"
-              class="btn btn-xs btn-danger"
+              class="btn btn-xs btn-danger sidebar-dup-tool"
               id="toggleDeleteModeBtn"
               title="Click any dot (or blue preview dot) to delete it"
             >
               <span class="mode-bar-icon">✕</span><span>Delete</span>
-            </button>
-            <button
-              type="button"
-              class="btn btn-xs"
-              id="toggleCombinePanelBtn"
-              title="Combine multiple layers into one layer"
-            >
-              <span class="mode-bar-icon">⊞</span><span>Combine</span>
             </button>
             <button
               type="button"
@@ -3502,6 +3540,14 @@
             <button
               type="button"
               class="btn btn-xs"
+              id="toggleCombinePanelBtn"
+              title="Combine multiple layers into one layer"
+            >
+              <span class="mode-bar-icon">⊞</span><span>Combine</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-xs sidebar-dup-tool"
               id="toggleDrawLineBtn"
               title="Click on the map to draw a line (street, row guide, or boundary)"
             >
@@ -3509,7 +3555,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-xs"
+              class="btn btn-xs sidebar-dup-tool"
               id="openHaBoxBtn"
               title="Generate exact-size line box(es) by area in hectares (ha)"
             >
@@ -3517,7 +3563,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-xs btn-feature-accent"
+              class="btn btn-xs btn-feature-accent sidebar-dup-tool"
               id="openImgGenBtn"
               title="Upload or capture a villa/subdivision plan image and generate editable GPS house boxes"
             >
@@ -3832,7 +3878,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="trimToSelectedBtn"
                 title="Trim layer to keep only the selected dots"
               >
@@ -3848,7 +3894,7 @@
               </button>
               <button
                 type="button"
-                class="btn btn-xs"
+                class="btn btn-xs adv-only"
                 id="mergeSelectedDotBtn"
                 title="Merge selected dots in one layer into 1 midpoint dot"
               >
@@ -4119,26 +4165,26 @@
           <button type="button" class="btn" id="mapModeSelectBtn" title="Click or drag a marquee box to select dots &amp; boxes (Shift+drag adds, Alt+drag removes)">
             Select
           </button>
-          <button type="button" class="btn btn-danger" id="mapModeDeleteBtn" title="Click dot to delete">
+          <button type="button" class="btn btn-danger adv-only" id="mapModeDeleteBtn" title="Click dot to delete">
             Delete
           </button>
-          <button type="button" class="btn" id="mapModeRulerBtn" title="Measure distance &amp; heading">
+          <button type="button" class="btn adv-only" id="mapModeRulerBtn" title="Measure distance &amp; heading">
             Ruler
           </button>
           <span class="map-toolbar-sep"></span>
           <button type="button" class="btn" id="mapModeDrawLineBtn" title="Draw lines, boxes, or triangles on the map (tracks cursor &amp; snaps to Start to fill)">
-            〰 Line / Box
+            〰 Draw
           </button>
           <button type="button" class="btn" id="mapOpenHaBoxBtn" title="Generate exact-size line box(es) by area in hectares (ha)">
             📐 Box (ha)
           </button>
           <button type="button" class="btn btn-feature-accent" id="mapOpenImgGenBtn" title="🏘️ Image-to-Boxes Generator: detect &amp; align villa/subdivision plans onto the satellite map">
-            🏘️ Image → Boxes
+            🏘️ Image
           </button>
           <button type="button" class="btn" id="mapQueryPinsToolbarBtn" title="Query all map place pins (Name, Lat, Long) inside your drawn box(es) or track (Q)">
             📍 Query Pins
           </button>
-          <button type="button" class="btn" id="mapLiveGoogleBtn" title="Toggle Live Google Maps JS API basemap (syncs visual map icons 1:1 with live Google Places API pins using your saved Google key)">
+          <button type="button" class="btn adv-only" id="mapLiveGoogleBtn" title="Toggle Live Google Maps JS API basemap (syncs visual map icons 1:1 with live Google Places API pins using your saved Google key)">
             🌐 Live Google
           </button>
         </div>
@@ -4153,14 +4199,14 @@
           <button type="button" class="btn" id="mapFitBtn" title="Zoom to fit all visible layers">
             Fit
           </button>
-          <span class="map-toolbar-sep"></span>
-          <button type="button" class="btn" id="mapRotateLeftBtn" title="Rotate map 15° left (Shift = 90°)">
+          <span class="map-toolbar-sep adv-only"></span>
+          <button type="button" class="btn adv-only" id="mapRotateLeftBtn" title="Rotate map 15° left (Shift = 90°)">
             ↺
           </button>
           <input
             type="number"
             id="mapRotateNum"
-            class="map-rotate-input"
+            class="map-rotate-input adv-only"
             min="-360"
             max="360"
             step="1"
@@ -4168,7 +4214,7 @@
             aria-label="Map rotation angle"
             title="Map angle in degrees (type or scroll wheel · Alt+Drag on map)"
           />
-          <button type="button" class="btn" id="mapRotateRightBtn" title="Rotate map 15° right (Shift = 90°)">
+          <button type="button" class="btn adv-only" id="mapRotateRightBtn" title="Rotate map 15° right (Shift = 90°)">
             ↻
           </button>
           <button type="button" class="btn" id="mapRotateResetBtn" title="Reset map North-up (0°)" style="display: none">
@@ -6619,6 +6665,9 @@ ${folders}
         mapAutoSkewBtn: document.getElementById("mapAutoSkewBtn"),
         mapQueryPinsBtn: document.getElementById("mapQueryPinsBtn"),
         mapToggleAdvBtn: document.getElementById("mapToggleAdvBtn"),
+        headerAdvBtn: document.getElementById("headerAdvBtn"),
+        projectsBar: document.getElementById("projectsBar"),
+        toggleProjectsMoreBtn: document.getElementById("toggleProjectsMoreBtn"),
         mapDoneBoxBtn: document.getElementById("mapDoneBoxBtn"),
         advancedToolsDetails: document.getElementById("advancedToolsDetails"),
         advancedStateBadge: document.getElementById("advancedStateBadge"),
@@ -7205,6 +7254,10 @@ ${folders}
           el.mapToggleAdvBtn.classList.toggle("active", on);
           el.mapToggleAdvBtn.textContent = on ? "⚙ Less" : "⚙ More";
         }
+        if (el.headerAdvBtn) {
+          el.headerAdvBtn.classList.toggle("active", on);
+          el.headerAdvBtn.textContent = on ? "⚙ On" : "⚙";
+        }
         syncAdvancedBasemaps(on);
         if (opts.persist !== false) {
           try {
@@ -7223,6 +7276,19 @@ ${folders}
         el.mapToggleAdvBtn.addEventListener("click", () => {
           const isOn = Boolean(document.body && document.body.getAttribute && document.body.getAttribute("data-advanced-ui") === "on");
           applyAdvancedUiState(!isOn);
+        });
+      }
+      if (el.headerAdvBtn) {
+        el.headerAdvBtn.addEventListener("click", () => {
+          const isOn = Boolean(document.body && document.body.getAttribute && document.body.getAttribute("data-advanced-ui") === "on");
+          applyAdvancedUiState(!isOn);
+        });
+      }
+      if (el.toggleProjectsMoreBtn && el.projectsBar) {
+        el.toggleProjectsMoreBtn.addEventListener("click", () => {
+          const expanded = el.projectsBar.classList.toggle("is-expanded");
+          el.toggleProjectsMoreBtn.textContent = expanded ? "▴" : "▾";
+          el.toggleProjectsMoreBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
         });
       }
       applyAdvancedUiState(initialAdvancedUi, { persist: false });
@@ -13533,7 +13599,7 @@ ${folders}
 
         const kmlBtn = document.createElement("button");
         kmlBtn.type = "button";
-        kmlBtn.className = "btn btn-xs";
+        kmlBtn.className = "btn btn-xs adv-only";
         kmlBtn.textContent = "KML";
         kmlBtn.addEventListener("click", () => {
           downloadTextFile(
@@ -13560,7 +13626,7 @@ ${folders}
 
         const geoBtn = document.createElement("button");
         geoBtn.type = "button";
-        geoBtn.className = "btn btn-xs";
+        geoBtn.className = "btn btn-xs adv-only";
         geoBtn.textContent = "GeoJSON";
         geoBtn.addEventListener("click", () => {
           downloadTextFile(
