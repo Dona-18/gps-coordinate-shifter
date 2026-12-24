@@ -475,13 +475,13 @@
       background: var(--surface);
     }
 
-    .layer-actions-grid .btn-xs.btn-subtle-accent {
+    .btn.btn-subtle-accent {
       background: var(--accent-soft);
       border-color: rgba(59, 130, 246, 0.35);
       color: var(--accent);
     }
 
-    .layer-actions-grid .btn-xs.btn-subtle-accent:hover:not(:disabled) {
+    .btn.btn-subtle-accent:hover:not(:disabled) {
       background: var(--accent);
       border-color: var(--accent);
       color: #ffffff;
@@ -621,8 +621,8 @@
 
     .archive-section {
       margin-top: 6px;
-      border: 1px dashed var(--border);
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       background: var(--surface);
       overflow: hidden;
     }
@@ -630,10 +630,22 @@
     .archive-header {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
+      flex-wrap: wrap;
+      row-gap: 6px;
+      column-gap: 5px;
+      padding: 7px 9px;
       background: var(--panel-bg);
       border-bottom: 1px solid var(--border);
+    }
+
+    .archive-header .layer-count {
+      margin-left: auto;
+    }
+
+    .archive-header .archive-restore-btn {
+      margin-right: auto;
+      height: 24px;
+      padding: 2px 9px;
     }
 
     .archive-section.is-collapsed .archive-header {
@@ -657,11 +669,17 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 6px;
+      padding: 5px 7px;
       border: 1px solid var(--border);
-      border-radius: 6px;
+      border-radius: 7px;
       background: var(--panel-bg);
       font-size: 11.5px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .archive-item .btn {
+      flex-shrink: 0;
     }
 
     .archive-item-name {
@@ -832,11 +850,13 @@
 
     .empty-state {
       text-align: center;
-      padding: 14px 8px;
+      padding: 10px 10px;
       color: var(--text-muted);
-      font-size: 12.5px;
-      border: 1px dashed var(--border);
-      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
 
     /* Duplicate / Move Panel */
@@ -2970,6 +2990,11 @@
       display: none;
       gap: 5px;
       align-items: center;
+      min-width: 0;
+    }
+
+    .projects-extra-row select {
+      min-width: 0;
     }
 
     .projects-bar.is-expanded .projects-extra-row {
@@ -13955,11 +13980,11 @@ ${folders}
         );
         const badge = document.createElement("span");
         badge.className = "layer-count";
-        badge.textContent = `${totalPts} pts`;
+        badge.textContent = `${totalPts.toLocaleString()} pts`;
 
         const restoreAllBtn = document.createElement("button");
         restoreAllBtn.type = "button";
-        restoreAllBtn.className = "btn btn-xs btn-primary";
+        restoreAllBtn.className = "btn btn-xs btn-subtle-accent archive-restore-btn";
         restoreAllBtn.textContent = "Restore all";
         restoreAllBtn.title = "Bring all archived layers back to active list & map";
         restoreAllBtn.addEventListener("click", () => {
