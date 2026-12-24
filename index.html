@@ -28,9 +28,9 @@
       --success-soft: rgba(22, 163, 74, 0.1);
       --warning: #d97706;
       --warning-soft: rgba(217, 119, 6, 0.1);
-      --glass-bg: rgba(255, 255, 255, 0.9);
-      --glass-border: rgba(15, 23, 42, 0.1);
-      --shadow: 0 4px 18px rgba(15, 23, 42, 0.09);
+      --glass-bg: rgba(255, 255, 255, 0.96);
+      --glass-border: rgba(15, 23, 42, 0.12);
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
       --label-bg: rgba(15, 23, 42, 0.88);
       --label-text: #ffffff;
       --radius: 10px;
@@ -55,9 +55,9 @@
       --success-soft: rgba(34, 197, 94, 0.14);
       --warning: #fbbf24;
       --warning-soft: rgba(245, 158, 11, 0.14);
-      --glass-bg: rgba(13, 19, 32, 0.88);
-      --glass-border: rgba(148, 163, 184, 0.2);
-      --shadow: 0 8px 26px rgba(0, 0, 0, 0.44);
+      --glass-bg: rgba(13, 19, 32, 0.95);
+      --glass-border: rgba(148, 163, 184, 0.22);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.46);
       --label-bg: rgba(11, 17, 30, 0.92);
       --label-text: #f8fafc;
     }
@@ -1017,12 +1017,17 @@
       min-width: 0;
       overflow: hidden;
       background: #0f172a;
+      contain: layout style;
     }
 
     #map {
       width: 100%;
       height: 100%;
       background: #0f172a;
+    }
+
+    #map .leaflet-tile {
+      image-rendering: -webkit-optimize-contrast;
     }
 
     #map.has-live-google {
@@ -1234,8 +1239,6 @@
       border: 1px solid var(--glass-border);
       border-radius: 12px;
       box-shadow: var(--shadow);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       max-width: 100%;
     }
 
@@ -1352,8 +1355,6 @@
       background: var(--glass-bg);
       color: var(--text);
       border: 1px solid var(--glass-border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-radius: 999px;
       padding: 5px 12px;
       font-size: 12px;
@@ -1381,8 +1382,6 @@
       z-index: 895;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border-radius: 999px;
       padding: 4px 8px;
       box-shadow: var(--shadow);
@@ -1405,8 +1404,6 @@
       z-index: 910;
       background: var(--glass-bg);
       border: 1.5px solid var(--accent);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border-radius: 12px;
       padding: 5px 10px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
@@ -6804,9 +6801,24 @@ ${folders}
         center: [TARGET_INITIAL_LOCATION.lat, TARGET_INITIAL_LOCATION.lon],
         zoom: 18,
         maxZoom: 22,
+        preferCanvas: true,
         boxZoom: false,
         keyboard: false,
+        wheelDebounceTime: 45,
+        wheelPxPerZoomLevel: 90,
+        zoomAnimationThreshold: 4,
+        inertiaDeceleration: 3400,
+        inertiaMaxSpeed: 1800,
       });
+
+      const IS_HIDPI_MAP =
+        typeof window !== "undefined" && (window.devicePixelRatio || 1) >= 1.5;
+      const GOOGLE_TILE_SCALE = IS_HIDPI_MAP ? "&scale=2" : "";
+      const TILE_PERF_OPTS = {
+        updateWhenIdle: false,
+        updateWhenZooming: false,
+        keepBuffer: 4,
+      };
 
       const bingQuadKey = (x, y, z) => {
         let q = "";
@@ -6834,6 +6846,7 @@ ${folders}
       const esriWaybackLatest = L.tileLayer(
         "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/3692/{z}/{y}/{x}",
         {
+          ...TILE_PERF_OPTS,
           attribution: "Tiles &copy; Esri Wayback (2026-11-18)",
           maxZoom: 22,
           maxNativeZoom: 19,
@@ -6843,6 +6856,7 @@ ${folders}
       const esriSatellite = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
+          ...TILE_PERF_OPTS,
           attribution: "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics",
           maxZoom: 22,
           maxNativeZoom: 19,
@@ -6852,6 +6866,7 @@ ${folders}
       const esriClarity = L.tileLayer(
         "https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {
+          ...TILE_PERF_OPTS,
           attribution: "Tiles &copy; Esri Clarity",
           maxZoom: 22,
           maxNativeZoom: 19,
@@ -6862,6 +6877,7 @@ ${folders}
         L.tileLayer(
           "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
           {
+            ...TILE_PERF_OPTS,
             attribution: "Tiles &copy; Esri",
             maxZoom: 22,
             maxNativeZoom: 19,
@@ -6870,6 +6886,7 @@ ${folders}
         L.tileLayer(
           "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
           {
+            ...TILE_PERF_OPTS,
             maxZoom: 22,
             maxNativeZoom: 19,
             pane: "overlayPane",
@@ -6878,6 +6895,7 @@ ${folders}
         L.tileLayer(
           "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
           {
+            ...TILE_PERF_OPTS,
             maxZoom: 22,
             maxNativeZoom: 19,
             pane: "overlayPane",
@@ -6886,6 +6904,7 @@ ${folders}
       ]);
 
       const bingAerial = new BingTileLayer("", {
+        ...TILE_PERF_OPTS,
         subdomains: ["0", "1", "2", "3"],
         attribution: "Tiles &copy; Microsoft Bing Maps",
         maxZoom: 22,
@@ -6893,8 +6912,9 @@ ${folders}
       });
 
       const googleSatellite = L.tileLayer(
-        "https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}",
+        `https://mt{s}.google.com/vt/lyrs=s${GOOGLE_TILE_SCALE}&x={x}&y={y}&z={z}`,
         {
+          ...TILE_PERF_OPTS,
           subdomains: ["0", "1", "2", "3"],
           attribution: "Map data &copy; Google",
           maxZoom: 22,
@@ -6903,8 +6923,9 @@ ${folders}
       );
 
       const googleHybrid = L.tileLayer(
-        "https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+        `https://mt{s}.google.com/vt/lyrs=y${GOOGLE_TILE_SCALE}&x={x}&y={y}&z={z}`,
         {
+          ...TILE_PERF_OPTS,
           subdomains: ["0", "1", "2", "3"],
           attribution: "Map data &copy; Google",
           maxZoom: 22,
@@ -7025,11 +7046,12 @@ ${folders}
       const OSM_TILE_URLS = [
         "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
         "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
       ];
       let osmTileFallbackIdx = 0;
       let osmTileErrCount = 0;
       const osmStreets = L.tileLayer(OSM_TILE_URLS[0], {
+        ...TILE_PERF_OPTS,
         subdomains: "abc",
         attribution: "&copy; OpenStreetMap contributors",
         maxZoom: 22,
@@ -7590,8 +7612,18 @@ ${folders}
         saveState();
       });
 
-      map.on("move", () => syncLiveGoogleMapViewport());
-      map.on("zoom", () => syncLiveGoogleMapViewport());
+      let liveGoogleSyncRafId = null;
+      function scheduleLiveGoogleViewportSync() {
+        if (!liveGoogleMapState.active || !liveGoogleMapState.gmap || liveGoogleMapState.syncingFromGoogle) return;
+        if (liveGoogleSyncRafId !== null) return;
+        liveGoogleSyncRafId = requestAnimationFrame(() => {
+          liveGoogleSyncRafId = null;
+          syncLiveGoogleMapViewport();
+        });
+      }
+
+      map.on("move", scheduleLiveGoogleViewportSync);
+      map.on("zoom", scheduleLiveGoogleViewportSync);
       map.on("zoomanim", (e) => {
         if (e && e.center && Number.isFinite(e.zoom)) {
           syncLiveGoogleMapViewport(e.center, e.zoom);
@@ -9781,7 +9813,20 @@ ${folders}
         ctx.restore();
       }
 
-      map.on("zoom move viewreset zoomend moveend", renderPlanOverlayMesh);
+      let planMeshRafId = null;
+      function schedulePlanOverlayMesh() {
+        if (!planOverlayState.visible || !planOverlayState.imgCanvas) return;
+        if (planMeshRafId !== null) return;
+        planMeshRafId = requestAnimationFrame(() => {
+          planMeshRafId = null;
+          renderPlanOverlayMesh();
+        });
+      }
+
+      map.on("zoom move", schedulePlanOverlayMesh);
+      map.on("viewreset zoomend moveend", () => {
+        if (planOverlayState.visible && planOverlayState.imgCanvas) renderPlanOverlayMesh();
+      });
 
       function getScreenAxesInGeoMeters(deg = state.mapRotationDeg) {
         const rad = ((Number(deg) || 0) * Math.PI) / 180;
@@ -12435,9 +12480,9 @@ ${folders}
             ) {
               candidates.push({ dom, offscreen: true });
             } else {
-              // Read layout metrics before any DOM writes to avoid thrashing
-              const w = dom.offsetWidth || 60;
-              const h = dom.offsetHeight || 18;
+              // Reuse cached tooltip dimensions to avoid forced reflows across large layer counts
+              const w = dom._cachedW || (dom._cachedW = dom.offsetWidth || 60);
+              const h = dom._cachedH || (dom._cachedH = dom.offsetHeight || 18);
               candidates.push({ dom, offscreen: false, pt, w, h });
             }
           }
@@ -12493,9 +12538,12 @@ ${folders}
         }
       }
 
+      let lastBoxLabelScaleStr = "";
       function syncBoxLabelZoomScale() {
         const z = typeof map.getZoom === "function" ? map.getZoom() : 19;
-        const scale = Math.max(0.08, Math.min(3.5, Math.pow(2, z - 19.3)));
+        const scaleStr = Math.max(0.08, Math.min(3.5, Math.pow(2, z - 19.3))).toFixed(4);
+        if (scaleStr === lastBoxLabelScaleStr) return;
+        lastBoxLabelScaleStr = scaleStr;
         const container =
           typeof map.getContainer === "function" ? map.getContainer() : null;
         if (
@@ -12503,11 +12551,11 @@ ${folders}
           container.style &&
           typeof container.style.setProperty === "function"
         ) {
-          container.style.setProperty("--box-label-scale", scale.toFixed(4));
+          container.style.setProperty("--box-label-scale", scaleStr);
         }
       }
 
-      map.on("zoom zoomend", syncBoxLabelZoomScale);
+      map.on("zoomend", syncBoxLabelZoomScale);
       map.on("zoomend moveend", scheduleDeclutterLabels);
       syncBoxLabelZoomScale();
 
