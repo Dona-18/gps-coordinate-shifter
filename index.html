@@ -4709,8 +4709,8 @@
               <input type="checkbox" id="poiShowPreviewChk" checked />
               <span>Show pins</span>
             </label>
-            <label class="checkbox-row" style="font-size: 11px; opacity: 0.9" title="Strictly enforced: tracks &amp; displays ONLY commercial businesses and public facilities (shops, malls, supermarkets, markets, restaurants, cafes, hotels, banks, hospitals, schools, universities, government offices, police stations, parks, entertainment). Automatically excludes residential houses, apartments, condos, house numbers, empty buildings &amp; non-POIs.">
-              <input type="checkbox" id="poiCommercialOnlyChk" checked disabled />
+            <label class="checkbox-row" style="font-size: 11px" title="Unchecked (default): queries ALL active pins including residential living (houses, apartments, condos, Boreys, villas). Check to show only commercial businesses &amp; public facilities.">
+              <input type="checkbox" id="poiCommercialOnlyChk" />
               <span>Commercial &amp; Public POIs only</span>
             </label>
             <label class="checkbox-row" style="font-size: 11px" title="Skip unlisted ghost/spam pins and multi-pin mall-centroid stack dumps (uncheck to inspect all)">
@@ -25457,6 +25457,10 @@ ${folders}
         ["gas_station", "car_dealer", "car_repair", "car_wash", "bus_station", "train_station", "transit_station", "school", "university", "library", "laundry", "post_office", "florist", "government_office", "local_government_office", "police", "fire_station", "city_hall", "courthouse", "embassy", "cultural_center", "stadium", "zoo", "water_park", "convention_center"],
       ];
 
+      const GOOGLE_RESIDENTIAL_TYPE_BUCKETS = [
+        ["apartment_building", "apartment_complex", "condominium_complex", "housing_complex", "lodging", "bed_and_breakfast", "cottage", "private_guest_room", "extended_stay_hotel", "motel", "inn"],
+      ];
+
       const GOOGLE_EXCLUDED_NONCOMMERCIAL_TYPES = [
         "housing_complex",
         "condominium_complex",
@@ -25541,7 +25545,75 @@ ${folders}
         if (/(Salon|Spa|Nail|Barber|Beautician|Body Art|Tailor|Laundry|Cleaning|Photo Booth|Print|Automotive|Gas Station|Car Rental|Truck|Taxi|Pet Boarding|Locksmith)/i.test(c)) {
           return "Services & Wellness";
         }
+        if (/(Condominium|Serviced Apartment|Residential|Housing|Borey|House & Villa|Guesthouse|Homestay)/i.test(c)) {
+          return "Residential Living";
+        }
         return "Commercial & Business";
+      }
+
+      function isCommercialOnlyPoiFilterEnabled() {
+        return Boolean(el && el.poiCommercialOnlyChk && el.poiCommercialOnlyChk.checked);
+      }
+
+      /** Active Query Pins policy: by default queries ALL operational pins including residential living (houses, condos, apartments, Boreys, villas); when Commercial-Only toggle is checked, enforces strict commercial & public POI filtering. */
+      function evaluateQueriedPoiPolicy(placeName, rawType, cleanCategory, businessStatus = "OPERATIONAL") {
+        if (isCommercialOnlyPoiFilterEnabled()) {
+          return evaluateCommercialPoiQuality(placeName, rawType, cleanCategory, businessStatus);
+        }
+        const name = String(placeName || "").trim();
+        const rawT = String(rawType || "").trim().toLowerCase();
+        let cat = String(cleanCategory || "").trim() || resolveSmartPoiCategory(name, rawType || "Place");
+        if (businessStatus && businessStatus !== "OPERATIONAL") {
+          return { keep: false, reason: "Closed / Inactive", category: cat, group: resolvePoiPrimaryGroup(cat) };
+        }
+        if (!name || isLikelyGhostPoiName(name)) {
+          return { keep: false, reason: "Unidentifiable / Ghost Label", category: cat, group: resolvePoiPrimaryGroup(cat) };
+        }
+        if (isUnclearChinesePoiName(name)) {
+          return { keep: false, reason: "Unclear / Non-Visible Chinese POI Label", category: cat, group: resolvePoiPrimaryGroup(cat) };
+        }
+        // Assign clean residential living categories when rawType or name indicates residential housing
+        const isCommercialHomeBrand =
+          /\b(home\s*(?:coordy|goods|design|decor|improvement|center|centre|furniture|appliances|depot|mart|pro|living|style|express)|(?:coffee|tea|noodle|steak|burger|bbq|hot\s*pot|pizza|cake|bread|bakery|sushi|ramen|soup|food|curry|chili|tea|tap|show)\s+house|house\s+of\s+[a-z]|mi\s+home)\b|ផ្ទះ\s*(?:បាយ|មី|ម្ទេស|កាហ្វេ|នំ|តែ|ស៊ុប|សាច់អាំង|គ្រឿងសមុទ្រ|ផ្កា|សៀវភៅ|ថ្នាំ|សម្ផស្ស|សំលៀកបំពាក់|សម្លៀកបំពាក់|ស្បែកជើង|កាត់ដេរ|លក់|បោះដុំ|ជួសជុល|កីឡា|បង្អែម|ទឹកក្រឡុក)/i.test(
+            name
+          );
+        const isRealHotel =
+          /\b(hotel|resort|sofitel|shangri[\s-]?la|rosewood|hyatt|raffles|steigenberger|sunway|himawari|cambodiana|nagaworld|howard\s+johnson)\b|សណ្ឋាគារ|រីសត|酒店|宾馆|度假村/i.test(
+            name
+          ) && !/(?:酒店公寓|服务公寓|豪华公寓|单间公寓|apartment|condo|homestay|民宿)/i.test(name);
+        if (isRealHotel && (cat === "Condominium & Serviced Apartment" || rawT === "lodging" || rawT === "condominium_complex")) {
+          cat = "Hotel";
+        } else if (!isCommercialHomeBrand && !isRealHotel) {
+          if (rawT === "housing_complex" || /\b(?:borey|housing\s*complex|residential\s*(?:complex|compound|area))\b|បុរី|小区|住宅区/i.test(name)) {
+            cat = "Residential Borey & Housing";
+          } else if (
+            rawT === "condominium_complex" ||
+            rawT === "apartment_building" ||
+            rawT === "apartment_complex" ||
+            rawT === "apartments" ||
+            /\b(?:condo(?:minium)?|serviced?\s*apartments?|apartments?|residence|penthouse|dormitory|dorm)\b|អាផាតមិន|អាផាតមេន|ខុនដូ|公寓|宿舍/i.test(name)
+          ) {
+            cat = "Condominium & Serviced Apartment";
+          } else if (rawT === "private_guest_room" || rawT === "bed_and_breakfast" || rawT === "cottage" || /\b(?:homestay|guest\s*house|guesthouse|staycation|private\s*guest)\b|民宿|ផ្ទះសំណាក់/i.test(name)) {
+            cat = "Guesthouse & Homestay";
+          } else if (
+            rawT === "house" ||
+            rawT === "residential" ||
+            rawT === "residential_building" ||
+            rawT === "villa" ||
+            rawT === "detached" ||
+            rawT === "terrace" ||
+            rawT === "bungalow" ||
+            /\b(?:villa|shophouse|shop\s*house|private\s*residence|residential\s*(?:building|house|home)|house|home)\b|^ផ្ទះ|ផ្ទះល្វែង|ផ្ទះវីឡា|ផ្ទះជួល|វីឡា|别墅|住宅|我家/i.test(name)
+          ) {
+            cat = "Residential House & Villa";
+          } else {
+            cat = refineCommercialPoiCategory(name, cat);
+          }
+        } else {
+          cat = refineCommercialPoiCategory(name, cat);
+        }
+        return { keep: true, reason: "", category: cat, group: resolvePoiPrimaryGroup(cat) };
       }
 
       function evaluateCommercialPoiQuality(placeName, rawType, cleanCategory, businessStatus = "OPERATIONAL") {
@@ -25995,9 +26067,9 @@ ${folders}
           if (!pin || !Number.isFinite(pin.lat) || !Number.isFinite(pin.lon)) continue;
           const cleanName = String(pin.name || "").trim();
           if (!cleanName) continue;
-          // Enforce commercial & public POI policy consistently on ALL existing & newly collected POIs before storage
+          // Enforce active Query Pins policy (all active pins including residential by default, or commercial-only when toggled)
           if (pin.source !== "Workspace") {
-            const ev = evaluateCommercialPoiQuality(
+            const ev = evaluateQueriedPoiPolicy(
               cleanName,
               pin.rawPrimaryType || "",
               pin.category || "",
@@ -26617,7 +26689,7 @@ ${folders}
                 }
                 cat = cat ? cat.replace(/_/g, " ") : "Place";
                 const smartCat = resolveSmartPoiCategory(name, cat);
-                const commEval = evaluateCommercialPoiQuality(name, cat, smartCat, "OPERATIONAL");
+                const commEval = evaluateQueriedPoiPolicy(name, cat, smartCat, "OPERATIONAL");
                 if (!commEval.keep) continue;
                 const conf =
                   typeof props.confidence === "number" && Number.isFinite(props.confidence)
@@ -26696,10 +26768,19 @@ ${folders}
           "semidetached_house", "bungalow", "villa", "dormitory", "garages",
           "garage", "shed", "roof", "static_caravan", "cabin", "yes",
         ]);
-        if (tags.building && resBuildingTypes.has(String(tags.building).toLowerCase()) && !hasCommercialOrPublicTag) {
+        if (
+          isCommercialOnlyPoiFilterEnabled() &&
+          tags.building &&
+          resBuildingTypes.has(String(tags.building).toLowerCase()) &&
+          !hasCommercialOrPublicTag
+        ) {
           return false;
         }
-        if (tags.amenity && /^(parking|parking_space|toilets|waste_basket|recycling|atm)$/i.test(String(tags.amenity))) {
+        if (
+          isCommercialOnlyPoiFilterEnabled() &&
+          tags.amenity &&
+          /^(parking|parking_space|toilets|waste_basket|recycling|atm)$/i.test(String(tags.amenity))
+        ) {
           return false;
         }
         const hasPoiTag = Boolean(hasCommercialOrPublicTag || tags.building || tags.level);
@@ -26808,7 +26889,7 @@ ${folders}
           const name = extractOsmDisplayName(elem.tags);
           if (!name) continue;
           const rawOsmCat = extractOsmCategory(elem.tags);
-          const commEval = evaluateCommercialPoiQuality(name, rawOsmCat, resolveSmartPoiCategory(name, rawOsmCat), "OPERATIONAL");
+          const commEval = evaluateQueriedPoiPolicy(name, rawOsmCat, resolveSmartPoiCategory(name, rawOsmCat), "OPERATIONAL");
           if (!commEval.keep) continue;
           found.push({
             id: `osm_${elem.type}_${elem.id}`,
@@ -26876,7 +26957,7 @@ ${folders}
                   if (!box) continue;
                   const phName = String(props.name).trim();
                   const phRawCat = props.osm_value || props.type || "Place";
-                  const phEval = evaluateCommercialPoiQuality(phName, phRawCat, resolveSmartPoiCategory(phName, phRawCat), "OPERATIONAL");
+                  const phEval = evaluateQueriedPoiPolicy(phName, phRawCat, resolveSmartPoiCategory(phName, phRawCat), "OPERATIONAL");
                   if (!phEval.keep) continue;
                   found.push({
                     id: `ph_${props.osm_type || "n"}_${props.osm_id || Math.random().toString(36).slice(2, 7)}`,
@@ -26916,7 +26997,7 @@ ${folders}
                   const box = matcher.findMatchingBox(lat, lon);
                   if (!box) continue;
                   const arcRawCat = attr.Type || "POI";
-                  const arcEval = evaluateCommercialPoiQuality(name, arcRawCat, resolveSmartPoiCategory(name, arcRawCat), "OPERATIONAL");
+                  const arcEval = evaluateQueriedPoiPolicy(name, arcRawCat, resolveSmartPoiCategory(name, arcRawCat), "OPERATIONAL");
                   if (!arcEval.keep) continue;
                   found.push({
                     id: `arc_${Math.round(lat * 1e6)}_${Math.round(lon * 1e6)}_${name.slice(0, 8)}`,
@@ -26986,7 +27067,7 @@ ${folders}
                   const box = matcher.findMatchingBox(lat, lon);
                   if (!box) continue;
                   const clsRawCat = Array.isArray(pl.types) && pl.types[0] ? pl.types[0] : "Place";
-                  const clsEval = evaluateCommercialPoiQuality(name, clsRawCat, resolveSmartPoiCategory(name, clsRawCat), pl.business_status || "OPERATIONAL");
+                  const clsEval = evaluateQueriedPoiPolicy(name, clsRawCat, resolveSmartPoiCategory(name, clsRawCat), pl.business_status || "OPERATIONAL");
                   if (!clsEval.keep) continue;
                   if (pl.place_id) seenIds.add(pl.place_id);
                   found.push({
@@ -27126,7 +27207,7 @@ ${folders}
             return;
           }
           const smartCat = resolveSmartPoiCategory(name, pl.primaryType || "Place");
-          const commEval = evaluateCommercialPoiQuality(name, pl.primaryType || "", smartCat, pl.businessStatus || "OPERATIONAL");
+          const commEval = evaluateQueriedPoiPolicy(name, pl.primaryType || "", smartCat, pl.businessStatus || "OPERATIONAL");
           if (!commEval.keep) {
             // Strictly exclude residential, private homes, apartments, condos, empty buildings & non-POIs from collection/storage/display;
             // keep only as silent visual-matcher icon blocker so real commercial pins never steal a house icon!
@@ -27204,7 +27285,7 @@ ${folders}
           };
           if (Array.isArray(includedTypes) && includedTypes.length > 0) {
             body.includedTypes = includedTypes;
-          } else {
+          } else if (isCommercialOnlyPoiFilterEnabled()) {
             body.excludedTypes = GOOGLE_EXCLUDED_NONCOMMERCIAL_TYPES;
           }
           for (let attempt = 0; attempt < 4; attempt++) {
@@ -27327,7 +27408,10 @@ ${folders}
                   types: null,
                   rankPref: "POPULARITY",
                 });
-                for (const bucket of GOOGLE_TYPE_BUCKETS) {
+                const activeBuckets = isCommercialOnlyPoiFilterEnabled()
+                  ? GOOGLE_TYPE_BUCKETS
+                  : [...GOOGLE_TYPE_BUCKETS, ...GOOGLE_RESIDENTIAL_TYPE_BUCKETS];
+                for (const bucket of activeBuckets) {
                   enqueueCell({
                     lat: cell.lat,
                     lon: cell.lon,
@@ -27486,9 +27570,9 @@ ${folders}
           ) {
             return false;
           }
-          // Strictly enforce commercial & public POI policy across ALL existing & newly collected POIs
+          // Enforce active Query Pins policy (all active pins including residential by default, or commercial-only when toggled)
           if (p.source !== "Workspace") {
-            const ev = evaluateCommercialPoiQuality(
+            const ev = evaluateQueriedPoiPolicy(
               p.name || "",
               p.rawPrimaryType || "",
               p.category || "",
@@ -28439,9 +28523,10 @@ ${folders}
             chineseNoIconHidden > 0
               ? ` · excluded ${chineseNoIconHidden} Chinese pin(s) with no map icon`
               : "";
+          const poiModeLbl = isCommercialOnlyPoiFilterEnabled() ? "commercial/public POI(s)" : "pin(s)";
           setProgress(
             100,
-            `Captured ${shownPins.length} commercial/public POI(s) inside ${boxes.length} box(es)${visualFixNote}${nonCommNote}${chineseNoIconNote}${stackedNote}${closedNote}${ghostNote}${googleNote}`
+            `Captured ${shownPins.length} ${poiModeLbl} inside ${boxes.length} box(es)${visualFixNote}${nonCommNote}${chineseNoIconNote}${stackedNote}${closedNote}${ghostNote}${googleNote}`
           );
           showToast(
             visualFixNote
@@ -28525,7 +28610,7 @@ ${folders}
           }
           const floor = extractGooglePlaceFloor(pl);
           const smartCat = resolveSmartPoiCategory(rawName, pl.primaryType || "Place");
-          const commEval = evaluateCommercialPoiQuality(rawName, pl.primaryType || "", smartCat, pl.businessStatus || "OPERATIONAL");
+          const commEval = evaluateQueriedPoiPolicy(rawName, pl.primaryType || "", smartCat, pl.businessStatus || "OPERATIONAL");
           if (!commEval.keep) {
             showToast(`Skipped residential / non-POI: "${rawName}" (${commEval.reason})`, "warn");
             return null;
@@ -28646,7 +28731,7 @@ ${folders}
                 j.places.find(
                   (p) =>
                     isGooglePlaceActive(p) &&
-                    evaluateCommercialPoiQuality(
+                    evaluateQueriedPoiPolicy(
                       (p.displayName && p.displayName.text) || "",
                       p.primaryType || "",
                       "",
@@ -28694,7 +28779,7 @@ ${folders}
                   (f) =>
                     f.properties &&
                     f.properties.name &&
-                    evaluateCommercialPoiQuality(f.properties.name, f.properties.osm_value || "", "", "OPERATIONAL").keep
+                    evaluateQueriedPoiPolicy(f.properties.name, f.properties.osm_value || "", "", "OPERATIONAL").keep
                 );
               if (feat) {
                 suggestedName = String(feat.properties.name).trim();
@@ -28716,7 +28801,7 @@ ${folders}
         if (entered === null) return null;
         const clean = entered.trim();
         if (!clean) return null;
-        const pickEval = evaluateCommercialPoiQuality(clean, "", category === "Picked Pin" ? "" : category, "OPERATIONAL");
+        const pickEval = evaluateQueriedPoiPolicy(clean, "", category === "Picked Pin" ? "" : category, "OPERATIONAL");
         if (!pickEval.keep) {
           showToast(`Skipped residential / non-POI: "${clean}" (${pickEval.reason})`, "warn");
           return null;
