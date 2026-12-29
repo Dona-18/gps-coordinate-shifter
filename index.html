@@ -23959,6 +23959,29 @@ ${folders}
               const tipX = (minx + maxx) * 0.5;
               const tipY = maxy + 6.0;
               const ll = pxToLatLon(tipX, tipY);
+              // Count clearly rendered white/light map text label pixels beside/below the icon on lyrs=h
+              const countLabelTextPx = (x0, y0, x1, y1) => {
+                const sx = Math.max(0, x0), ex = Math.min(W, x1);
+                const sy = Math.max(0, y0), ey = Math.min(H, y1);
+                let c = 0;
+                for (let yy = sy; yy < ey; yy++) {
+                  const row = yy * W;
+                  for (let xx = sx; xx < ex; xx++) {
+                    const po = (row + xx) * 4;
+                    if (rgba[po + 3] < 180) continue;
+                    const tr = rgba[po], tg = rgba[po + 1], tb = rgba[po + 2];
+                    const tMax = Math.max(tr, tg, tb);
+                    const tMin = Math.min(tr, tg, tb);
+                    if (tMax >= 210 && tMax - tMin <= 45) c++;
+                  }
+                }
+                return c;
+              };
+              const labelPx = Math.max(
+                countLabelTextPx(maxx + 4, miny - 4, maxx + 56, maxy + 8),
+                countLabelTextPx(minx - 56, miny - 4, minx - 4, maxy + 8),
+                countLabelTextPx(minx - 24, maxy + 6, maxx + 24, maxy + 34)
+              );
               icons.push({
                 x: tipX,
                 y: tipY,
@@ -23969,6 +23992,9 @@ ${folders}
                 h: bh,
                 cnt,
                 z,
+                minZ: z,
+                labelPx,
+                hasLabel: labelPx >= 18,
                 claimed: false,
               });
             }
@@ -24018,16 +24044,21 @@ ${folders}
         let verifiedCount = 0;
         let revisedCount = 0;
 
-        const applyVisualFix = (p, ic) => {
+        const applyVisualFix = (p, ic, passNum = 2) => {
           const baseLat = Number.isFinite(p.apiLat) ? p.apiLat : p.lat;
           const baseLon = Number.isFinite(p.apiLon) ? p.apiLon : p.lon;
+          const shiftM = vincentyInverse(baseLat, baseLon, ic.lat, ic.lon).distance;
           p.apiLat = baseLat;
           p.apiLon = baseLon;
           p.visualLat = ic.lat;
           p.visualLon = ic.lon;
-          p.visualShiftM = vincentyInverse(baseLat, baseLon, ic.lat, ic.lon).distance;
+          p.visualShiftM = shiftM;
           p.visualRevised = true;
           p.visualVerified = true;
+          p.visualMatchPass = passNum;
+          p.visualMatchedDistM = shiftM;
+          p.visualMatchedHasLabel = ic.hasLabel !== false;
+          p.visualMatchedMinZ = Number.isFinite(ic.minZ) ? ic.minZ : (ic.z || 21);
           applyPoiCoordModeToPin(p, activeMode);
           revisedCount++;
         };
@@ -24078,7 +24109,7 @@ ${folders}
           }
         }
 
-        // Pass 1: Lock dead-on (<=0.95m) pins & closed/outside-box context blockers; prioritize unique-curb -> prominent -> best Google popularity rank
+        // Pass 1: Lock dead-on (<=0.95m) pins & closed/outside-box context blockers; prioritize unique-curb -> prominent -> non-Chinese -> best Google popularity rank
         const sortedActive = [...pins].sort((a, b) => {
           const ua = uniqueCurbSet.has(a) ? 1 : 0;
           const ub = uniqueCurbSet.has(b) ? 1 : 0;
@@ -24086,6 +24117,9 @@ ${folders}
           const pa = a && a.prominent ? 1 : 0;
           const pb = b && b.prominent ? 1 : 0;
           if (pb !== pa) return pb - pa;
+          const ca = a && hasChineseNameChars(a.name) && !a.prominent ? 1 : 0;
+          const cb = b && hasChineseNameChars(b.name) && !b.prominent ? 1 : 0;
+          if (ca !== cb) return ca - cb;
           const ra = a && Number.isFinite(a.popRank) ? a.popRank : 9999;
           const rb = b && Number.isFinite(b.popRank) ? b.popRank : 9999;
           return ra - rb;
@@ -24114,6 +24148,12 @@ ${folders}
             icons[bestIdx].claimDist = bestDist;
             if (activeSet.has(p)) {
               p.visualVerified = true;
+              p.visualMatchPass = 1;
+              p.visualMatchedDistM = bestDist;
+              p.visualMatchedHasLabel = icons[bestIdx].hasLabel !== false;
+              p.visualMatchedMinZ = Number.isFinite(icons[bestIdx].minZ)
+                ? icons[bestIdx].minZ
+                : (icons[bestIdx].z || 21);
               verifiedCount++;
             }
           }
@@ -24160,11 +24200,14 @@ ${folders}
         };
 
         // Helper for Pass 2 (precision ray) & Pass 3 (relaxed / locally sparse non-gray ray)
-        const runRayMatchPass = (maxPerpDense, maxPerpSparse) => {
+        const runRayMatchPass = (maxPerpDense, maxPerpSparse, passNum = 2) => {
           const unverified = pins.filter((p) => p && !p.snapped && !p.visualVerified && getPinRgb(p));
           const candidates = [];
           for (let pi = 0; pi < unverified.length; pi++) {
             const p = unverified[pi];
+            const isCnPin = hasChineseNameChars(p.name);
+            // Strictly prevent Chinese-name pins from using loose Pass 3 rays or jumping far onto unrelated neighbor icons
+            if (isCnPin && (passNum >= 3 || !p.prominent)) continue;
             const rgb = getPinRgb(p);
             const baseLat = Number.isFinite(p.apiLat) ? p.apiLat : p.lat;
             const baseLon = Number.isFinite(p.apiLon) ? p.apiLon : p.lon;
@@ -24202,19 +24245,24 @@ ${folders}
               }
             }
             // Never grant wide 5.5m sparse-ray tolerance to generic gray (#78909C) icons; restrict wide sparse rays to distinctive non-gray categories
-            const maxPerp = localSameColorPeers <= 2 && !isGenericGrayRgb(rgb) ? maxPerpSparse : maxPerpDense;
+            const maxPerp = isCnPin
+              ? Math.min(0.6, maxPerpDense)
+              : localSameColorPeers <= 2 && !isGenericGrayRgb(rgb)
+              ? maxPerpSparse
+              : maxPerpDense;
 
             for (let ii = 0; ii < icons.length; ii++) {
               const ic = icons[ii];
               if (ic.claimed) continue;
+              if (isCnPin && ic.hasLabel === false) continue;
               if (!isGoogleIconColorCompatible(rgb, ic.rgb, 65)) continue;
               const dx = (ic.lon - baseLon) * mLng;
               const dy = (ic.lat - baseLat) * mLat;
               const proj = dx * ux + dy * uy;
               const perp = Math.abs(-dx * uy + dy * ux);
               const shiftDist = Math.hypot(dx, dy);
-              // Cap visual ray shift to <=28m (allows legitimate ~26m shifts like Legend Cinemas while blocking 35–89m cross-mall false grabs!)
-              const maxProj = Math.min(rlen + 4.5, 28.0);
+              // Cap visual ray shift to <=28m (or <=3.5m for Chinese-name pins so they never steal neighbor icons!)
+              const maxProj = isCnPin ? Math.min(rlen + 1.5, 3.5) : Math.min(rlen + 4.5, 28.0);
               if (proj >= 1.0 && proj <= maxProj && perp <= maxPerp) {
                 if (isIconBlockedForPin(ic, p, shiftDist)) continue;
                 const score = perp * 4.5 + (p.prominent ? 0 : 0.8) + Math.abs(proj - rlen * 0.55) * 0.08;
@@ -24231,30 +24279,37 @@ ${folders}
             usedP.add(c.pi);
             usedI.add(c.ii);
             icons[c.ii].claimed = true;
-            applyVisualFix(unverified[c.pi], icons[c.ii]);
+            applyVisualFix(unverified[c.pi], icons[c.ii], passNum);
           }
         };
 
         // Pass 2: Precision ray match (perp <= 0.85m everywhere)
-        runRayMatchPass(0.85, 0.85);
+        runRayMatchPass(0.85, 0.85, 2);
         // Pass 3: Relaxed ray match (perp <= 1.6m dense/gray, <= 5.5m locally sparse non-gray)
-        runRayMatchPass(1.6, 5.5);
+        runRayMatchPass(1.6, 5.5, 3);
 
         // Pass 4: Short-range micro-snap (0.95m..2.6m) onto remaining unclaimed icons (never stealing neighbor or closed-place icons!)
         const unverified4 = pins.filter((p) => p && !p.snapped && !p.visualVerified && getPinRgb(p));
         const nearCands = [];
         for (let pi = 0; pi < unverified4.length; pi++) {
           const p = unverified4[pi];
+          const isCnPin = hasChineseNameChars(p.name);
           const rgb = getPinRgb(p);
           const baseLat = Number.isFinite(p.apiLat) ? p.apiLat : p.lat;
           const baseLon = Number.isFinite(p.apiLon) ? p.apiLon : p.lon;
           if (!Number.isFinite(baseLat) || !Number.isFinite(baseLon)) continue;
+          const maxDist4 = isCnPin
+            ? isGenericGrayRgb(rgb) && !p.prominent
+              ? 1.15
+              : 1.8
+            : 2.6;
           for (let ii = 0; ii < icons.length; ii++) {
             const ic = icons[ii];
             if (ic.claimed) continue;
-            if (!isGoogleIconColorCompatible(rgb, ic.rgb, 65)) continue;
+            if (isCnPin && ic.hasLabel === false) continue;
+            if (!isGoogleIconColorCompatible(rgb, ic.rgb, isCnPin ? 55 : 65)) continue;
             const d = vincentyInverse(baseLat, baseLon, ic.lat, ic.lon).distance;
-            if (d <= 0.95 || d > 2.6) continue;
+            if (d <= 0.95 || d > maxDist4) continue;
             if (!isIconBlockedForPin(ic, p, d)) nearCands.push({ d, pi, ii });
           }
         }
@@ -24266,11 +24321,14 @@ ${folders}
           usedP4.add(c.pi);
           usedI4.add(c.ii);
           icons[c.ii].claimed = true;
-          applyVisualFix(unverified4[c.pi], icons[c.ii]);
+          applyVisualFix(unverified4[c.pi], icons[c.ii], 4);
         }
 
         // Pass 5: Strictly isolated 1-to-1 nearest-icon snap (2.6m..8.0m) when NO other compatible pin or icon competes within 14m
-        const unverified5 = pins.filter((p) => p && !p.snapped && !p.visualVerified && getPinRgb(p));
+        // BLOCKED for Chinese-name pins so unrendered Chinese entries never steal a nearby school/shop icon 3-8m away!
+        const unverified5 = pins.filter(
+          (p) => p && !p.snapped && !p.visualVerified && !hasChineseNameChars(p.name) && getPinRgb(p)
+        );
         const isoCands = [];
         for (let pi = 0; pi < unverified5.length; pi++) {
           const p = unverified5[pi];
@@ -24329,57 +24387,143 @@ ${folders}
           usedP5.add(c.pi);
           usedI5.add(c.ii);
           icons[c.ii].claimed = true;
-          applyVisualFix(unverified5[c.pi], icons[c.ii]);
+          applyVisualFix(unverified5[c.pi], icons[c.ii], 5);
         }
 
         return { verifiedCount, revisedCount, detectedIconCount: icons.length, detectedIcons: icons };
       }
 
-      /** Strictly exclude Chinese-name Google pins that do not visibly appear as an icon on Google Map tiles (z20-22). */
+      /** Strictly exclude Chinese-name POIs across ALL cases unless clearly shown with a visible icon & label on the map. */
       const CHINESE_CHAR_RX = /[\u4E00-\u9FFF\u3400-\u4DBF]/;
 
       function hasChineseNameChars(name) {
         return CHINESE_CHAR_RX.test(String(name || ""));
       }
 
+      /** True when a name containing Chinese also carries a clear, recognizable Latin/Khmer brand (e.g. "MIXUE（蜜雪冰城）", "Kungfu Kitchen 家常便饭"). */
+      function hasClearNonChineseBrand(name) {
+        const s = String(name || "");
+        if (!hasChineseNameChars(s)) return true;
+        const stripped = s
+          .replace(/[\u4E00-\u9FFF\u3400-\u4DBF\u3000-\u303F\uFF00-\uFFEF]+/g, " ")
+          .replace(
+            /\b(aeon|mall|mega|center|centre|branch|phnom|penh|cambodia|bkk\d*|noro|lane|sen\s*sok|mean\s*chey|chip\s*mong|toul|kork|gf|1f|2f|3f|4f|5f|co|ltd|inc|office|shop|store|hq)\b/gi,
+            " "
+          )
+          .replace(/[^a-zA-Z\u1780-\u17FF]+/g, "")
+          .trim();
+        return stripped.length >= 3;
+      }
+
+      /** Detect unclear, spammy, WeChat/contact, address-prefixed, or ambiguous non-landmark Chinese POI labels. */
+      function isUnclearChinesePoiName(name) {
+        const s = String(name || "").trim();
+        if (!hasChineseNameChars(s)) return false;
+        // Contact/WeChat/spam/classified-ad Chinese listings that are never real storefront POIs
+        if (/(?:微信|加微|vx\s*[:：]?|wechat|联系|咨询|招聘|招工|代购|跑腿|接机|包车|换汇|汇款|兑换|上门服务|批发零售|求租|招租|出租|转让|二手|特价|促销|联系电话|电话\s*[:：]?\s*\d)/i.test(s)) {
+          return true;
+        }
+        // Raw phone numbers embedded inside a Chinese listing name
+        if (/(?:\+855|0\d{2}[\s-]?\d{3}[\s-]?\d{3,4}|\d{8,})/.test(s)) {
+          return true;
+        }
+        // Address-prefixed Chinese business strings (e.g. "金边桑园区钻石岛摩根大厦19AF美辰地产...")
+        if (/^(?:柬埔寨)?(?:金边|西港|暹粒)?(?:市)?(?:桑园区|堆谷区|隆边区|森速区|棉芷区|铁桥头区|水净华区|波森芷区|钻石岛|摩根大厦)/.test(s)) {
+          return true;
+        }
+        // Pure Chinese repeated nonsense or ambiguous 1-2 char non-brand fragments (preserving well-known 2-char brands like 永旺)
+        const cjkOnly = s.replace(/[^\u4E00-\u9FFF\u3400-\u4DBF]/g, "");
+        const hasOtherBrand = hasClearNonChineseBrand(s);
+        if (!hasOtherBrand && cjkOnly.length <= 2 && !/^(?:永旺|名创|蜜雪|华莱|海底|星巴)$/.test(cjkOnly)) {
+          return true;
+        }
+        // Unclear digit/single-letter mixed Chinese fragments without a clear brand (e.g. "柬货知多D", "Mpn093...", "1用3")
+        if (!hasOtherBrand && /[A-Za-z0-9]/.test(s) && s.replace(/[\s()（）\-_]/g, "").length <= 6) {
+          return true;
+        }
+        return false;
+      }
+
       function flagUnverifiedChineseNoIconPins(pins, detectedIcons, tilesLoaded = 0) {
         const list = Array.isArray(pins) ? pins : [];
         const icons = Array.isArray(detectedIcons) ? detectedIcons : [];
+        const isGenericGrayRgb = (rgb) => {
+          if (!Array.isArray(rgb) || rgb.length < 3) return false;
+          return Math.max(rgb[0], rgb[1], rgb[2]) - Math.min(rgb[0], rgb[1], rgb[2]) < 45;
+        };
         for (const p of list) {
           if (p) p.isUnverifiedChineseNoIcon = false;
         }
-        // Only enforce visual-icon requirement when Google Map tiles actually loaded cleanly
-        if (!tilesLoaded || tilesLoaded <= 0) return 0;
 
         let flagged = 0;
         for (const p of list) {
-          if (!p || p.source !== "Google" || p.snapped) continue;
+          if (!p) continue;
+          // Only exempt pins explicitly hand-picked by the user on the live map
+          if (p.source === "Picked" || (p.snapped && p.overrideSaved)) continue;
           if (!hasChineseNameChars(p.name)) continue;
-          // 1. Already matched a visible Google Map icon during 5-pass z20-22 verification
-          if (p.visualVerified) continue;
 
-          // 2. Check if any unclaimed visible Google Map icon sits within 5.0m of the pin
-          //    (or a color-compatible icon within 2.5m on dense multi-floor buildings)
+          // 1. Always reject unclear/spam/address/ambiguous Chinese labels across ALL cases (even offline)
+          if (isUnclearChinesePoiName(p.name)) {
+            p.isUnverifiedChineseNoIcon = true;
+            flagged++;
+            continue;
+          }
+
+          const hasBilingualBrand = hasClearNonChineseBrand(p.name);
+          const isPureChinese = !hasBilingualBrand;
+
+          // 2. When Google Map tiles could NOT load (offline/CORS/error): FAIL-CLOSED for unverified Chinese pins!
+          //    Only keep if already visually verified OR a prominent recognizable bilingual brand (e.g. MIXUE（蜜雪冰城）).
+          if (!tilesLoaded || tilesLoaded <= 0) {
+            const offlineTrusted =
+              Boolean(p.visualVerified && p.visualMatchedHasLabel !== false) ||
+              Boolean(p.prominent && hasBilingualBrand);
+            if (!offlineTrusted) {
+              p.isUnverifiedChineseNoIcon = true;
+              flagged++;
+            }
+            continue;
+          }
+
+          // 3. When Google Map tiles loaded: require STRICT visible map icon + label confirmation!
+          //    (Blocks Pass 3/5 far jumps, unlabeled/decluttered dots, z=22-only ghosts, and any-color 5m loopholes.)
+          if (p.visualVerified) {
+            const pass = p.visualMatchPass;
+            const distM = Number.isFinite(p.visualMatchedDistM) ? p.visualMatchedDistM : 0;
+            const hasLbl = p.visualMatchedHasLabel !== false;
+            const minZ = Number.isFinite(p.visualMatchedMinZ) ? p.visualMatchedMinZ : 21;
+            const passTrusted =
+              pass === undefined ||
+              (pass === 1 && distM <= 1.5) ||
+              ((pass === 2 || pass === 4) && distM <= (p.prominent ? 2.5 : 1.6));
+            const zoomClearlyShown = !isPureChinese || minZ <= 21;
+            if (hasLbl && passTrusted && zoomClearlyShown) {
+              continue;
+            }
+          }
+
+          // 4. Fallback: strictly require an UNCLAIMED, COLOR-COMPATIBLE, LABELED icon right at the pin (<=2.2m, or <=1.2m for non-prominent gray)
           const pLat = Number.isFinite(p.lat) ? p.lat : p.apiLat;
           const pLon = Number.isFinite(p.lon) ? p.lon : p.apiLon;
           const aLat = Number.isFinite(p.apiLat) ? p.apiLat : pLat;
           const aLon = Number.isFinite(p.apiLon) ? p.apiLon : pLon;
           const pinRgb = Array.isArray(p.iconRgb) ? p.iconRgb : parseHexRgb(p.iconColor);
+          const maxNearM = isPureChinese && isGenericGrayRgb(pinRgb) && !p.prominent ? 1.2 : 2.2;
           let hasVisibleMapIcon = false;
-          if (Number.isFinite(pLat) && Number.isFinite(pLon)) {
+          if (Number.isFinite(pLat) && Number.isFinite(pLon) && pinRgb) {
             for (const ic of icons) {
-              if (!ic || !Number.isFinite(ic.lat) || !Number.isFinite(ic.lon)) continue;
+              if (!ic || ic.claimed || !Number.isFinite(ic.lat) || !Number.isFinite(ic.lon)) continue;
+              if (ic.hasLabel === false) continue;
+              const icMinZ = Number.isFinite(ic.minZ) ? ic.minZ : (ic.z || 21);
+              if (isPureChinese && icMinZ > 21) continue;
+              if (!isGoogleIconColorCompatible(pinRgb, ic.rgb, 55)) continue;
               const dCur = vincentyInverse(pLat, pLon, ic.lat, ic.lon).distance;
               const dApi =
                 Number.isFinite(aLat) && Number.isFinite(aLon)
                   ? vincentyInverse(aLat, aLon, ic.lat, ic.lon).distance
                   : dCur;
               const dMin = Math.min(dCur, dApi);
-              if (!ic.claimed && dMin <= 5.0) {
-                hasVisibleMapIcon = true;
-                break;
-              }
-              if (pinRgb && isGoogleIconColorCompatible(pinRgb, ic.rgb, 65) && dMin <= 2.5) {
+              if (dMin <= maxNearM) {
                 hasVisibleMapIcon = true;
                 break;
               }
@@ -24517,19 +24661,24 @@ ${folders}
         const pinPadM = z >= 22 ? 6 : 9;
         const rayPadM = z >= 22 ? 4 : 6;
         for (const p of pins || []) {
-          if (!p || !Number.isFinite(p.apiLat) || !Number.isFinite(p.apiLon)) continue;
-          addPointPad(p.apiLat, p.apiLon, pinPadM, 3);
+          if (!p) continue;
+          const pLa = Number.isFinite(p.apiLat) ? p.apiLat : p.lat;
+          const pLo = Number.isFinite(p.apiLon) ? p.apiLon : p.lon;
+          if (!Number.isFinite(pLa) || !Number.isFinite(pLo)) continue;
+          // Prioritize Chinese-name pins (+100 weight) so huge 100+ dot scans NEVER drop their tiles under maxUniqueTiles!
+          const cnBoost = hasChineseNameChars(p.name) ? 100 : 0;
+          addPointPad(pLa, pLo, pinPadM, 3 + cnBoost);
           const refLat = Number.isFinite(p.entranceLat) ? p.entranceLat : Number.isFinite(p.curbLat) ? p.curbLat : NaN;
           const refLon = Number.isFinite(p.entranceLon) ? p.entranceLon : Number.isFinite(p.curbLon) ? p.curbLon : NaN;
           if (Number.isFinite(refLat) && Number.isFinite(refLon)) {
-            const dist = vincentyInverse(p.apiLat, p.apiLon, refLat, refLon).distance;
+            const dist = vincentyInverse(pLa, pLo, refLat, refLon).distance;
             if (dist >= 1.5 && dist <= 75) {
               const stepM = z >= 22 ? 6 : 11;
               const steps = Math.max(1, Math.ceil(dist / stepM));
               for (let s = 1; s <= steps; s++) {
                 const t = s / steps;
-                const la = p.apiLat + (refLat - p.apiLat) * t;
-                const lo = p.apiLon + (refLon - p.apiLon) * t;
+                const la = pLa + (refLat - pLa) * t;
+                const lo = pLo + (refLon - pLo) * t;
                 addPointPad(la, lo, rayPadM, 2);
               }
             }
@@ -24602,17 +24751,21 @@ ${folders}
         const out = [];
         for (const ic of ordered) {
           if (!ic || !Number.isFinite(ic.lat) || !Number.isFinite(ic.lon)) continue;
+          const icZ = Number.isFinite(ic.minZ) ? ic.minZ : (ic.z || 21);
           let dup = false;
           for (const ex of out) {
             if (
               rgbColorDist(ic.rgb, ex.rgb) <= 55 &&
               vincentyInverse(ic.lat, ic.lon, ex.lat, ex.lon).distance < 1.6
             ) {
+              ex.minZ = Math.min(Number.isFinite(ex.minZ) ? ex.minZ : (ex.z || 21), icZ);
+              if (ic.hasLabel) ex.hasLabel = true;
+              if (Number.isFinite(ic.labelPx)) ex.labelPx = Math.max(ex.labelPx || 0, ic.labelPx);
               dup = true;
               break;
             }
           }
-          if (!dup) out.push({ ...ic });
+          if (!dup) out.push({ ...ic, minZ: icZ });
         }
         return out;
       }
@@ -24627,7 +24780,11 @@ ${folders}
           return { verifiedCount: 0, revisedCount: 0, detectedIconCount: 0, skipped: true };
         }
         const googlePins = activePins.filter(
-          (p) => p && p.source === "Google" && Number.isFinite(p.apiLat) && Number.isFinite(p.apiLon)
+          (p) =>
+            p &&
+            (p.source === "Google" || hasChineseNameChars(p.name)) &&
+            Number.isFinite(Number.isFinite(p.apiLat) ? p.apiLat : p.lat) &&
+            Number.isFinite(Number.isFinite(p.apiLon) ? p.apiLon : p.lon)
         );
         if (googlePins.length === 0) {
           return { verifiedCount: 0, revisedCount: 0, detectedIconCount: 0, skipped: true };
@@ -24761,8 +24918,9 @@ ${folders}
         };
 
         // Stage 1 + 2: Full sparse scan at z=21 (primary) + z=20 (cheap 1/4-tile supplement for icons decluttered at z=21)
-        const plan21 = planVisualVerifyTileChunks(googlePins, 21, 320);
-        const plan20 = planVisualVerifyTileChunks(googlePins, 20, 100);
+        const hasAnyChinesePins = googlePins.some((p) => p && hasChineseNameChars(p.name));
+        const plan21 = planVisualVerifyTileChunks(googlePins, 21, hasAnyChinesePins ? 520 : 320);
+        const plan20 = planVisualVerifyTileChunks(googlePins, 20, hasAnyChinesePins ? 180 : 100);
         const baseEst = plan21.uniqueTiles.length + plan20.uniqueTiles.length;
         totalPlanned = baseEst;
         if (baseEst === 0) {
@@ -24795,12 +24953,15 @@ ${folders}
           const prelimIcons = dedupeDetectedGoogleIcons(rawIcons);
           const unverifiedFor22 = googlePins.filter((p) => {
             if (!p || p.snapped) return false;
+            const pLa = Number.isFinite(p.apiLat) ? p.apiLat : p.lat;
+            const pLo = Number.isFinite(p.apiLon) ? p.apiLon : p.lon;
+            if (!Number.isFinite(pLa) || !Number.isFinite(pLo)) return false;
             const rgb = Array.isArray(p.iconRgb) ? p.iconRgb : parseHexRgb(p.iconColor);
             if (!rgb) return hasChineseNameChars(p.name);
             return !prelimIcons.some(
               (ic) =>
                 isGoogleIconColorCompatible(rgb, ic.rgb, 65) &&
-                vincentyInverse(p.apiLat, p.apiLon, ic.lat, ic.lon).distance <= 0.75
+                vincentyInverse(pLa, pLo, ic.lat, ic.lon).distance <= 0.75
             );
           });
           if (unverifiedFor22.length > 0) {
@@ -25111,6 +25272,9 @@ ${folders}
         }
         if (!name || isLikelyGhostPoiName(name)) {
           return { keep: false, reason: "Unidentifiable / Ghost Label", category: cat, group: resolvePoiPrimaryGroup(cat) };
+        }
+        if (isUnclearChinesePoiName(name)) {
+          return { keep: false, reason: "Unclear / Non-Visible Chinese POI Label", category: cat, group: resolvePoiPrimaryGroup(cat) };
         }
         const normCompact = name.toLowerCase().replace(/[^a-z0-9&\u00c0-\u024f\u1780-\u17ff\u4e00-\u9fff]+/g, "");
         const isKnownBrand =
@@ -27033,6 +27197,14 @@ ${folders}
           if (p.isUnverifiedChineseNoIcon) {
             return false;
           }
+          if (
+            p.source !== "Picked" &&
+            !(p.snapped && p.overrideSaved) &&
+            hasChineseNameChars(p.name) &&
+            isUnclearChinesePoiName(p.name)
+          ) {
+            return false;
+          }
           // Strictly enforce commercial & public POI policy across ALL existing & newly collected POIs
           if (p.source !== "Workspace") {
             const ev = evaluateCommercialPoiQuality(
@@ -27959,7 +28131,7 @@ ${folders}
             } catch (_) {}
           }
           // After visual auto-alignment moves real shifted pins off centroids, flag any remaining >=3 exact-spot Google centroid stack dumps
-          // AND exclude Chinese-name Google pins that do not visibly appear as an icon on the map
+          // AND strictly exclude unclear or unverified Chinese-name pins that are not clearly shown on the map (ALL sources & ALL cases!)
           let chineseNoIconHidden = 0;
           if (poiQueryState.results.length > 0) {
             flagGoogleStackedClusters(poiQueryState.results, detectedIconsForStack);
@@ -27968,6 +28140,9 @@ ${folders}
               detectedIconsForStack,
               visualTilesLoaded
             );
+            if (chineseNoIconHidden > 0) {
+              poiQueryState.results = poiQueryState.results.filter((p) => !p.isUnverifiedChineseNoIcon);
+            }
           }
           renderPoiResultsUi();
 
