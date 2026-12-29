@@ -6324,10 +6324,15 @@ ${folders}
         // 10. Education, Hotels, Condos, Auto, Travel, Shipping, Gov, Law, Accounting, Real Estate, Corporate, Markets
         [/\b(?:library|biblioth[eè]que)\b|បណ្ណាល័យ/i, "Library"],
         [/\b(?:royal\s*university|rupp|national\s*university\s*of\s*management|institute\s*of\s*foreign\s*languages|faculty\s*engineering|university)\b|សាកលវិទ្យាល័យ|ប្រឹក្សានិស្សិត/i, "University"],
-        [/\b(?:kumon|global\s*art|happy\s*mandarin|learning\s*lab|school|academy|preschool|kindergarten)\b|សាលា|បណ្តុះបណ្តាល/i, "School & Training Center"],
+        [/\b(?:kumon|global\s*art|happy\s*mandarin|learning\s*lab|training\s*cent(?:er|re)|school|academy|preschool|kindergarten)\b|សាលា|បណ្តុះបណ្តាល/i, "School & Training Center"],
         [/\b(?:rosewood|sofitel|sokha\s*phnom\s*penh\s*hotel|hotel\s*cambodiana|nagaworld|phnom\s*penh\s*hotel|himawari\s*hotel|hotel)\b|酒店/i, "Hotel"],
         [/\b(?:serviced\s*apartments?|apartment|condo(?:minium)?|residence|residia|villa|homestay|staycation|penthouse|dormitory)\b|បុរីកីឡា|캄코시티|宿舍|公寓|លំនៅឋាន/i, "Condominium & Serviced Apartment"],
-        [/\b(?:b-?quik|quartz\s*auto|autoserve|car\s*wash|car\s*repair|tire\s*shop|auto\s*parts|motorcycle\s*spare|mitsubishi\s*motors|peugeot|li\s*auto|mhero|car\s*rental)\b|លាងម៉ូតូ|ហ្គារ៉ាស|គ្រឿងបន្លាស់ម៉ូតូ|គ្រឿងបន្លាស់រថយន្ត/i, "Automotive & Car Care"],
+        [/\b(?:b-?quik|quartz\s*auto|autoserve|auto\s*repair|car\s*wash|car\s*repair|car\s*decor|car\s*care|car\s*detailing|tire\s*shop|auto\s*parts|motorcycle\s*spare|mitsubishi\s*motors|peugeot|li\s*auto|mhero|car\s*rental|garage\d*)\b|លាងម៉ូតូ|ហ្គារ៉ាស|គ្រឿងបន្លាស់ម៉ូតូ|គ្រឿងបន្លាស់រថយន្ត/i, "Automotive & Car Care"],
+        [/(?:pet\s*(?:supply|supplies|shop|store|clinic|grooming))\b/i, "Pet Store"],
+        [/\b(?:printing|print\s*shop|sign\s*shop|slak\s*aksor)\b|បោះពុម្ព|ស្លាកអក្សរ/i, "Print & Sign Shop"],
+        [/\b(?:mini\s*mart|minimart|express\s*mart)\b/i, "Convenience Store"],
+        [/(?:flowers?\b|\bflorist\b)|ផ្កាស្រស់/i, "Florist"],
+        [/\b(?:snack|snacks)\b/i, "Fast Food Restaurant"],
         [/\b(?:airasia|asiana\s*airlines|korean\s*air|airlines?|travel|tour\s*agency|flight\s*booking|visa\s*application|tlscontact|immigration)\b|旅游|移民|ទេសចរណ៍/i, "Travel & Airline Agency"],
         [/\b(?:post\s*office|ups\s*express|j&t\s*express|freight|logistics|shipping|vireak\s*buntham|bookmebus)\b|ប្រៃសណីយ៍|快递/i, "Shipping & Logistics"],
         [/\b(?:drivers?\s*license|mpwt|ministry\s*of|general\s*department\s*of|nssf|honorary\s*consul|jetro|government\s*office|police)\b|ទីស្នាក់ការ|ក្រសួង|រដ្ឋលេខាធិការដ្ឋាន|មណ្ឌលសាធារណការ|មណ្ឌល់ផ្ដល់សេវាសាធារណៈ/i, "Government & Public Office"],
@@ -6471,10 +6476,25 @@ ${folders}
         const rows = [["Name", "Category", "Floor", "Lat", "Long", "Lat, Long", "Layer"]];
         for (const layer of layersToExport || []) {
           const catName = (layer.categoryId && catById.get(layer.categoryId)) || "";
+          const isPoiLikeLayer = Boolean(
+            layer.poiLayer ||
+              layer.kind !== "line" ||
+              /^\s*📍\s*Pins:/i.test(String(layer.name || ""))
+          );
           for (const pt of layer.points || []) {
+            const ptName = String(pt.name || "").trim();
+            const rawCat = pt.category || catName || "";
+            const isPlaceholderPt = /^(?:pt|point|dot|corner|p)\s*#?\d+$/i.test(ptName);
+            const resolvedCat =
+              rawCat || (isPoiLikeLayer && ptName && !isPlaceholderPt)
+                ? refineCommercialPoiCategory(
+                    ptName,
+                    resolveSmartPoiCategory(ptName, rawCat)
+                  )
+                : "";
             rows.push([
-              pt.name || "",
-              pt.category || catName ? resolveSmartPoiCategory(pt.name || "", pt.category || catName) : "",
+              ptName,
+              resolvedCat,
               pt.floor ? normalizeFloorFullName(pt.floor) : "",
               pt.latRaw || String(pt.lat || ""),
               pt.lonRaw || String(pt.lon || ""),
@@ -8450,13 +8470,35 @@ ${folders}
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.layers)) {
             state.layers = parsed.layers.map((l) => {
-              if (l && l.preset === "road") {
-                const updated = { ...l };
+              if (!l) return l;
+              let updated = l;
+              if (updated.preset === "road") {
+                updated = { ...updated };
                 if (Number(updated.fillOpacity) === 0.62) updated.fillOpacity = 0.22;
                 if (Number(updated.weight) === 5.5) updated.weight = 3.5;
-                return updated;
               }
-              return l;
+              const isSavedPoi = Boolean(
+                updated.poiLayer || /^\s*📍\s*Pins:/i.test(String(updated.name || ""))
+              );
+              if (isSavedPoi && Array.isArray(updated.points)) {
+                updated = {
+                  ...updated,
+                  poiLayer: true,
+                  points: updated.points.map((pt) => {
+                    if (!pt || pt.category) return pt;
+                    const nm = String(pt.name || "").trim();
+                    if (!nm || /^(?:pt|point|dot|corner|p)\s*#?\d+$/i.test(nm)) return pt;
+                    return {
+                      ...pt,
+                      category: refineCommercialPoiCategory(
+                        nm,
+                        resolveSmartPoiCategory(nm, "")
+                      ),
+                    };
+                  }),
+                };
+              }
+              return updated;
             });
             state.categories = Array.isArray(parsed.categories)
               ? parsed.categories
@@ -9139,6 +9181,11 @@ ${folders}
               if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
               return {
                 name: String(p.name || `Point ${idx + 1}`),
+                floor: p.floor ? String(p.floor) : "",
+                category: p.category ? String(p.category) : "",
+                source: p.source ? String(p.source) : "",
+                placeId: p.placeId ? String(p.placeId) : "",
+                sourceId: p.sourceId ? String(p.sourceId) : "",
                 lat,
                 lon,
                 latRaw: p.latRaw ? String(p.latRaw) : formatShiftedCoord(lat),
@@ -10205,6 +10252,7 @@ ${folders}
             inv.distance
           );
           return {
+            ...pt,
             name: pt.name,
             lat: moved.lat,
             lon: moved.lon,
@@ -10284,6 +10332,7 @@ ${folders}
           if (inv.distance < 1e-6) return { ...pt };
           const moved = vincentyDirect(aLat, aLon, inv.initialBearing, inv.distance * s);
           return {
+            ...pt,
             name: pt.name,
             lat: moved.lat,
             lon: moved.lon,
@@ -10313,6 +10362,7 @@ ${folders}
             s * ax.uX.y + t * ax.uY.y
           );
           return {
+            ...pt,
             name: pt.name,
             lat: moved.lat,
             lon: moved.lon,
@@ -10367,6 +10417,7 @@ ${folders}
               s * useAxes.uX.y + t * useAxes.uY.y
             );
             return {
+              ...pt,
               name: pt.name,
               lat: moved.lat,
               lon: moved.lon,
@@ -10522,6 +10573,7 @@ ${folders}
             const uv = uvList[i] || { u: 0.5, v: 0.5 };
             const ll = mapper(uv.u, uv.v);
             return {
+              ...pt,
               name: pt.name,
               lat: ll.lat,
               lon: ll.lon,
@@ -12888,6 +12940,7 @@ ${folders}
           const ov = useOverrides ? previewOverrides.get(i) : null;
           if (ov) {
             return {
+              ...pt,
               name: pt.name,
               lat: ov.lat,
               lon: ov.lon,
@@ -12898,6 +12951,7 @@ ${folders}
           }
           const moved = vincentyDirect(pt.lat, pt.lon, bearingDeg, distanceM);
           return {
+            ...pt,
             name: pt.name,
             lat: moved.lat,
             lon: moved.lon,
@@ -13365,6 +13419,7 @@ ${folders}
             if (dist === 0) return { ...pt };
             const orig = vincentyDirect(pt.lat, pt.lon, revBrg, dist);
             return {
+              ...pt,
               name: pt.name,
               lat: orig.lat,
               lon: orig.lon,
@@ -20285,6 +20340,7 @@ ${folders}
             const ov = previewOverrides.get(pIdx);
             if (ov) {
               layer.points[idx] = {
+                ...pt,
                 name: pt.name,
                 lat: ov.lat,
                 lon: ov.lon,
@@ -28626,8 +28682,13 @@ ${folders}
           categoryId: null,
           points: orderedList.map((p) => ({
             name: p.name,
-            floor: p.floor || "",
-            category: p.category || "",
+            floor: p.floor ? normalizeFloorFullName(p.floor) : "",
+            category:
+              String(p.category || "").trim() ||
+              refineCommercialPoiCategory(
+                p.name || "",
+                resolveSmartPoiCategory(p.name || "", "")
+              ),
             source: p.source || "",
             placeId: p.placeId || "",
             sourceId: p.sourceId || "",
