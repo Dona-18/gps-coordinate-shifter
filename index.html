@@ -6471,6 +6471,58 @@ ${folders}
         return SMART_POI_CLEAN_CATEGORY_MAP[cleaned] || cleaned;
       }
 
+      const POI_CAT_STANDARDIZE = {
+        "Cafe": "Coffee Shop",
+        "Bar": "Bar & Nightlife",
+        "Pub": "Bar & Nightlife",
+        "Wine Bar": "Bar & Nightlife",
+        "Beer Garden": "Bar & Nightlife",
+        "Night Club": "Bar & Nightlife",
+        "Video Arcade": "Video Arcade & Gaming",
+        "Dentist": "Dental Clinic",
+        "Health": "Health & Wellness Store",
+        "Beautician": "Beauty & Hair Salon",
+        "Market": "Traditional Market",
+        "Wholesale Store": "Wholesaler",
+        "Supplier": "Manufacturer & Supplier",
+        "Manufacturer": "Manufacturer & Supplier",
+        "Acai Shop": "Ice Cream & Dessert Shop",
+        "Salad Shop": "Restaurant",
+        "Brunch Restaurant": "Restaurant",
+        "Breakfast Restaurant": "Restaurant",
+        "Family Restaurant": "Restaurant",
+        "Chicken Restaurant": "Fast Food Restaurant",
+        "Deli": "Specialty Food & Grocery Store",
+        "Tea Store": "Tea House",
+        "Variety Store": "Retail Store",
+        "General Place": "Commercial Establishment",
+      };
+
+      function refineCommercialPoiCategory(placeName, cleanCategory) {
+        const name = String(placeName || "").trim();
+        const nl = name.toLowerCase();
+        let c = POI_CAT_STANDARDIZE[cleanCategory] || String(cleanCategory || "").trim() || "Commercial Establishment";
+        if (/\bpost\s+office\b|ប្រៃសណីយ៍|邮局|邮政/i.test(nl)) c = "Post Office";
+        else if (/\b(police\s+station|police\s+post|commissariat|gendarmerie)\b|ប៉ុស្តិ៍នគរបាល|ស្នងការដ្ឋាននគរបាល|នគរបាល|ប៉ូលីស|警察局|派出所/i.test(nl)) c = "Police Station";
+        else if (/\b(bakery|pastry)\b|ហាងនំ|នំបុ័ង|面包|烘焙|蛋糕/i.test(nl) && ["Coffee Shop", "Retail Store", "Commercial Establishment", "Restaurant"].includes(c)) c = "Bakery";
+        else if (/\btokyo\s+caf[eé]\s+kitchen\b/i.test(nl)) c = "Japanese Restaurant";
+        else if (/\b(vattanac\s+tower\s+rosewood|rosewood\s+phnom\s+penh)\b/i.test(nl) && !nl.includes("spa")) c = "Hotel";
+        else if (/\b(pharmacy|pharmacie|drugstore)\b|ឱសថស្ថាន|ឳសថស្ថាន|药房|药店/i.test(nl)) c = "Pharmacy";
+        else if (/\b(cinema|cinemas|imax)\b|រោងភាពយន្ត|电影院|影城/i.test(nl) && !nl.includes("kiosk")) c = "Movie Theater";
+        else if (/\b(dental|dentist|orthodont)\b|ព្យាបាលធ្មេញ|ពេទ្យធ្មេញ|牙科|口腔/i.test(nl)) c = "Dental Clinic";
+        else if (/\b(supermarket|hypermarket|maxvalu)\b|ផ្សារទំនើប|超市|永旺/i.test(nl) && !nl.includes("ice") && !nl.includes("atm") && !/ម៉ល|mall|商場|商场/i.test(nl)) c = "Supermarket";
+        else if (/\b(coffee|caf[eé]|starbucks|amazon|brown\s+coffee|tube\s+coffee)\b|កាហ្វេ|咖啡|奶茶/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Coffee Shop";
+        else if (/\b(restaurant|kitchen|noodle|ramen|sushi|hot\s*pot|buffet|bbq|burger|pizza)\b|ភោជនីយដ្ឋាន|អាហារដ្ឋាន|សាច់អាំង|ស៊ុប|គុយទាវ|បបរ|មីហឹរ|នំបញ្ចុក|餐厅|饭店|饭庄|酒楼|火锅|麻辣烫|烧烤|面馆|肉骨茶|素食|料理/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Restaurant";
+        else if (/\b(salon|barber|hair\s+studio|eyelash|nail)\b|សាឡន|កាត់សក់|សម្ផស្ស|美容|美发|美甲/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service"].includes(c)) c = "Beauty & Hair Salon";
+        else if (/\b(bank\b|microfinance)\b|ធនាគារ|មីក្រូហិរញ្ញវត្ថុ|银行/i.test(nl) && !/atm|អេធីអឹម|取款机|自助银行/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Bank";
+        else if (/\b(school|academy|university|college|kindergarten|preschool)\b|សាលា|សាកលវិទ្យាល័យ|វិទ្យាស្ថាន|学校|大学|学院|幼儿园|课堂|培训/i.test(nl) && !/(dance|kombat|sport|សាលាក្រុង|សាលាខណ្ឌ|សាលាសង្កាត់)/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance", "Retail Store"].includes(c)) c = "School & Training Center";
+        else if (/សាលាក្រុង|សាលាខណ្ឌ|សាលាសង្កាត់|ក្រសួង|អគ្គនាយកដ្ឋាន|រដ្ឋលេខាធិការដ្ឋាន|តុលាការ|ស្ថានទូត|大使馆|领事馆|政府|法院/i.test(nl)) c = "Government & Public Office";
+        else if (/\b(clinic|hospital|medical\s+center|medical\s+centre)\b|មន្ទីរពេទ្យ|គ្លីនិក|មន្ទីរព្យាបាល|សម្ភព|医院|诊所/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance", "Retail Store"].includes(c)) c = "Medical Clinic";
+        else if (/律师事务所|ការិយាល័យមេធាវី|ក្រុមមេធាវី/i.test(nl)) c = "Law Office";
+        else if (/សណ្ឋាគារ|酒店|宾馆|度假村/i.test(nl) && !/公寓|民宿/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Retail Store"].includes(c)) c = "Hotel";
+        return c;
+      }
+
       function buildExcelLayersWorkbook(layersToExport, sheetName = "Coordinates") {
         const catById = new Map((state.categories || []).map((c) => [c.id, c.name || ""]));
         const rows = [["Name", "Category", "Floor", "Lat", "Long", "Lat, Long", "Layer"]];
@@ -8193,11 +8245,14 @@ ${folders}
          PERSISTENCE & THEME
       ========================================================= */
       let saveTimer = null;
+      let stateDirty = false;
       function flushSaveState() {
         if (saveTimer) {
           clearTimeout(saveTimer);
           saveTimer = null;
         }
+        if (!stateDirty) return;
+        stateDirty = false;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (err) {
@@ -8206,11 +8261,14 @@ ${folders}
       }
 
       function saveState() {
+        stateDirty = true;
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(flushSaveState, 150);
       }
 
-      window.addEventListener("beforeunload", flushSaveState);
+      window.addEventListener("beforeunload", () => {
+        if (saveTimer || stateDirty) flushSaveState();
+      });
 
       function cloneLayersForHistory(layers) {
         return layers.map((l) => ({
@@ -25258,58 +25316,6 @@ ${folders}
         "Shopping Mall", "Department Store", "Supermarket", "Traditional Market", "Market",
         "Hotel", "Hospital", "Pharmacy", "Bank", "University", "Movie Theater", "Museum", "Zoo", "Water Park",
       ]);
-
-      const POI_CAT_STANDARDIZE = {
-        "Cafe": "Coffee Shop",
-        "Bar": "Bar & Nightlife",
-        "Pub": "Bar & Nightlife",
-        "Wine Bar": "Bar & Nightlife",
-        "Beer Garden": "Bar & Nightlife",
-        "Night Club": "Bar & Nightlife",
-        "Video Arcade": "Video Arcade & Gaming",
-        "Dentist": "Dental Clinic",
-        "Health": "Health & Wellness Store",
-        "Beautician": "Beauty & Hair Salon",
-        "Market": "Traditional Market",
-        "Wholesale Store": "Wholesaler",
-        "Supplier": "Manufacturer & Supplier",
-        "Manufacturer": "Manufacturer & Supplier",
-        "Acai Shop": "Ice Cream & Dessert Shop",
-        "Salad Shop": "Restaurant",
-        "Brunch Restaurant": "Restaurant",
-        "Breakfast Restaurant": "Restaurant",
-        "Family Restaurant": "Restaurant",
-        "Chicken Restaurant": "Fast Food Restaurant",
-        "Deli": "Specialty Food & Grocery Store",
-        "Tea Store": "Tea House",
-        "Variety Store": "Retail Store",
-        "General Place": "Commercial Establishment",
-      };
-
-      function refineCommercialPoiCategory(placeName, cleanCategory) {
-        const name = String(placeName || "").trim();
-        const nl = name.toLowerCase();
-        let c = POI_CAT_STANDARDIZE[cleanCategory] || String(cleanCategory || "").trim() || "Commercial Establishment";
-        if (/\bpost\s+office\b|ប្រៃសណីយ៍|邮局|邮政/i.test(nl)) c = "Post Office";
-        else if (/\b(police\s+station|police\s+post|commissariat|gendarmerie)\b|ប៉ុស្តិ៍នគរបាល|ស្នងការដ្ឋាននគរបាល|នគរបាល|ប៉ូលីស|警察局|派出所/i.test(nl)) c = "Police Station";
-        else if (/\b(bakery|pastry)\b|ហាងនំ|នំបុ័ង|面包|烘焙|蛋糕/i.test(nl) && ["Coffee Shop", "Retail Store", "Commercial Establishment", "Restaurant"].includes(c)) c = "Bakery";
-        else if (/\btokyo\s+caf[eé]\s+kitchen\b/i.test(nl)) c = "Japanese Restaurant";
-        else if (/\b(vattanac\s+tower\s+rosewood|rosewood\s+phnom\s+penh)\b/i.test(nl) && !nl.includes("spa")) c = "Hotel";
-        else if (/\b(pharmacy|pharmacie|drugstore)\b|ឱសថស្ថាន|ឳសថស្ថាន|药房|药店/i.test(nl)) c = "Pharmacy";
-        else if (/\b(cinema|cinemas|imax)\b|រោងភាពយន្ត|电影院|影城/i.test(nl) && !nl.includes("kiosk")) c = "Movie Theater";
-        else if (/\b(dental|dentist|orthodont)\b|ព្យាបាលធ្មេញ|ពេទ្យធ្មេញ|牙科|口腔/i.test(nl)) c = "Dental Clinic";
-        else if (/\b(supermarket|hypermarket|maxvalu)\b|ផ្សារទំនើប|超市|永旺/i.test(nl) && !nl.includes("ice") && !nl.includes("atm") && !/ម៉ល|mall|商場|商场/i.test(nl)) c = "Supermarket";
-        else if (/\b(coffee|caf[eé]|starbucks|amazon|brown\s+coffee|tube\s+coffee)\b|កាហ្វេ|咖啡|奶茶/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Coffee Shop";
-        else if (/\b(restaurant|kitchen|noodle|ramen|sushi|hot\s*pot|buffet|bbq|burger|pizza)\b|ភោជនីយដ្ឋាន|អាហារដ្ឋាន|សាច់អាំង|ស៊ុប|គុយទាវ|បបរ|មីហឹរ|នំបញ្ចុក|餐厅|饭店|饭庄|酒楼|火锅|麻辣烫|烧烤|面馆|肉骨茶|素食|料理/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Restaurant";
-        else if (/\b(salon|barber|hair\s+studio|eyelash|nail)\b|សាឡន|កាត់សក់|សម្ផស្ស|美容|美发|美甲/i.test(nl) && ["Commercial Establishment", "Retail Store", "Business & Personal Service"].includes(c)) c = "Beauty & Hair Salon";
-        else if (/\b(bank\b|microfinance)\b|ធនាគារ|មីក្រូហិរញ្ញវត្ថុ|银行/i.test(nl) && !/atm|អេធីអឹម|取款机|自助银行/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance"].includes(c)) c = "Bank";
-        else if (/\b(school|academy|university|college|kindergarten|preschool)\b|សាលា|សាកលវិទ្យាល័យ|វិទ្យាស្ថាន|学校|大学|学院|幼儿园|课堂|培训/i.test(nl) && !/(dance|kombat|sport|សាលាក្រុង|សាលាខណ្ឌ|សាលាសង្កាត់)/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance", "Retail Store"].includes(c)) c = "School & Training Center";
-        else if (/សាលាក្រុង|សាលាខណ្ឌ|សាលាសង្កាត់|ក្រសួង|អគ្គនាយកដ្ឋាន|រដ្ឋលេខាធិការដ្ឋាន|តុលាការ|ស្ថានទូត|大使馆|领事馆|政府|法院/i.test(nl)) c = "Government & Public Office";
-        else if (/\b(clinic|hospital|medical\s+center|medical\s+centre)\b|មន្ទីរពេទ្យ|គ្លីនិក|មន្ទីរព្យាបាល|សម្ភព|医院|诊所/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Organization & Insurance", "Retail Store"].includes(c)) c = "Medical Clinic";
-        else if (/律师事务所|ការិយាល័យមេធាវី|ក្រុមមេធាវី/i.test(nl)) c = "Law Office";
-        else if (/សណ្ឋាគារ|酒店|宾馆|度假村/i.test(nl) && !/公寓|民宿/i.test(nl) && ["Commercial Establishment", "Business & Personal Service", "Retail Store"].includes(c)) c = "Hotel";
-        return c;
-      }
 
       function resolvePoiPrimaryGroup(cleanCategory) {
         const c = String(cleanCategory || "").trim();
