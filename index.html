@@ -2996,6 +2996,231 @@
       display: flex;
     }
 
+    /* =========================================================
+       PIN COMPARE (PASTE REFERENCE MAP IMAGE -> DETECT & DIFF)
+    ========================================================= */
+    .pincmp-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2600;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pincmp-backdrop.open {
+      display: flex;
+    }
+    .pincmp-modal {
+      width: min(1160px, 100%);
+      height: min(780px, calc(100vh - 32px));
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .pincmp-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #1e293b;
+      background: #0b1220;
+    }
+    .pincmp-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+    .pincmp-stage {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: #090f1c;
+    }
+    .pincmp-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 7px 10px;
+      border-bottom: 1px solid #1e293b;
+      background: #0f172a;
+    }
+    .pincmp-canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      cursor: crosshair;
+      background: radial-gradient(circle at 50% 50%, #111c33 0%, #090f1c 100%);
+    }
+    .pincmp-canvas-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .pincmp-drop-overlay {
+      position: absolute;
+      inset: 16px;
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.88);
+    }
+    .pincmp-drop-overlay.hidden {
+      display: none;
+    }
+    .pincmp-side {
+      width: 300px;
+      flex-shrink: 0;
+      border-left: 1px solid #1e293b;
+      background: #0f172a;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pincmp-card {
+      background: #162033;
+      border: 1px solid #263449;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      color: #f1f5f9;
+    }
+    .pincmp-side .field-label {
+      color: #cbd5e1;
+      display: block;
+    }
+    .pincmp-side .hint {
+      color: #94a3b8;
+    }
+    .pincmp-side select {
+      background: #0f172a;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+    .pincmp-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      display: inline-block;
+      vertical-align: middle;
+      background: #2f7d4e;
+      flex-shrink: 0;
+    }
+    .pincmp-map-bar {
+      position: absolute;
+      top: 56px;
+      left: 52px;
+      z-index: 1090;
+      width: min(540px, calc(100% - 70px));
+      background: var(--panel-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.32);
+      padding: 9px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .pincmp-map-bar.visible {
+      display: flex;
+    }
+    .pincmp-stats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pincmp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .pincmp-pill.is-missing { background: rgba(239, 68, 68, 0.14); color: #ef4444; border-color: rgba(239, 68, 68, 0.35); }
+    .pincmp-pill.is-matched { background: rgba(16, 185, 129, 0.14); color: #10b981; border-color: rgba(16, 185, 129, 0.35); }
+    .pincmp-pill.is-extra { background: rgba(245, 158, 11, 0.14); color: #f59e0b; border-color: rgba(245, 158, 11, 0.35); }
+    .pincmp-pill.is-cov { background: rgba(59, 130, 246, 0.14); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); cursor: default; }
+    .pincmp-pill.active { box-shadow: 0 0 0 2px currentColor; }
+    .pincmp-list {
+      max-height: 175px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+    .pincmp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .pincmp-row:last-child { border-bottom: none; }
+    .pincmp-row:hover { background: var(--accent-soft); }
+    .pincmp-missing-pin {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+    .pincmp-anchor-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
     .poi-review-progress-track {
       position: absolute;
       top: 0;
@@ -4478,6 +4703,43 @@
         </div>
       </div>
 
+      <!-- LIVE PIN COMPARE FLOATING BAR (ANCHOR PICKING & MISSING/EXTRA REPORT) -->
+      <div class="pincmp-map-bar" id="pinCmpMapBar" role="region" aria-label="Reference Image Pin Comparison">
+        <div class="row" style="justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap">
+          <strong id="pinCmpBarTitle" style="font-size: 12px">🆚 Image Pin Compare</strong>
+          <div class="row" style="gap: 5px; align-items: center">
+            <button type="button" class="btn btn-xs" id="pinCmpUndoAnchorBtn" style="display: none">↩ Undo</button>
+            <button type="button" class="btn btn-xs" id="pinCmpRealignBtn" style="display: none" title="Edit detected image pins or re-align anchors">🎯 Re-Align</button>
+            <button type="button" class="btn btn-xs btn-primary" id="pinCmpSaveMissingBtn" style="display: none" title="Save all missing red pins as a map dot layer">💾 Save Missing</button>
+            <button type="button" class="btn btn-xs" id="pinCmpExportXlsxBtn" style="display: none" title="Export Missing / Matched / Extra comparison report as Excel (.xlsx)">📊 Excel</button>
+            <button type="button" class="btn btn-xs" id="pinCmpCopyMissingBtn" style="display: none" title="Copy all missing pin Lat, Long coordinates">📋 Copy</button>
+            <button type="button" class="btn btn-xs" id="pinCmpCloseMapBtn" title="Exit Compare Overlay (Esc)">✕ Done</button>
+          </div>
+        </div>
+        <div id="pinCmpAnchorHint" class="hint" style="display: none; font-size: 11.5px"></div>
+        <div id="pinCmpResultPane" style="display: none; flex-direction: column; gap: 6px">
+          <div class="row" style="justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap">
+            <div class="pincmp-stats">
+              <button type="button" class="pincmp-pill is-missing active" id="pinCmpFilterMissingBtn" data-cmp-filter="missing">🔴 Missing: 0</button>
+              <button type="button" class="pincmp-pill is-matched" id="pinCmpFilterMatchedBtn" data-cmp-filter="matched">🟢 Matched: 0</button>
+              <button type="button" class="pincmp-pill is-extra" id="pinCmpFilterExtraBtn" data-cmp-filter="extra">🟡 Extra: 0</button>
+              <span class="pincmp-pill is-cov" id="pinCmpCoveragePill">0%</span>
+            </div>
+            <div class="row" style="gap: 8px; align-items: center">
+              <label class="checkbox-row" style="font-size: 11px" title="Only count reference image pins inside your drawn box(es)">
+                <input type="checkbox" id="pinCmpInsideBoxChk" checked />
+                <span>In box only</span>
+              </label>
+              <label style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px" title="Maximum distance (meters) between a reference icon and a queried pin to count as Matched">
+                <span>Radius: <strong id="pinCmpRadiusVal">16m</strong></span>
+                <input type="range" id="pinCmpRadiusSlider" min="5" max="40" step="1" value="16" style="width: 78px" />
+              </label>
+            </div>
+          </div>
+          <div class="pincmp-list" id="pinCmpDiffList"></div>
+        </div>
+      </div>
+
       <div class="marquee-box" id="marqueeBox"></div>
       <div id="map"></div>
     </main>
@@ -4673,6 +4935,7 @@
         <button type="button" class="btn btn-xs" id="poiReviewBtn" disabled title="Deep Review Mode: step through pins (highest-offset first), click exact icon spot to snap &amp; save forever, or press Enter to keep">🔍 Review</button>
         <button type="button" class="btn btn-xs" id="poiStraightenBtn" disabled title="Align scanned pin dots onto a clean straight line along the storefront row while keeping full hover &amp; popup details">📏 Straighten</button>
         <button type="button" class="btn btn-xs" id="poiUnstraightenBtn" style="display: none" title="Undo pin straightening and restore exact pre-aligned coordinates">↺ Undo Line</button>
+        <button type="button" class="btn btn-xs" id="poiCompareImgBtn" title="Paste a reference map screenshot to detect only pin icons and compare against your drawn box Query Pins to find missing &amp; extra pins">🆚 Compare Img</button>
         <button type="button" class="btn btn-xs" id="poiClearOverridesBtn" style="display: none" title="Clear all locally saved pin snap overrides and restore original Google API coordinates">↺ Reset 0 Saved</button>
         <button type="button" class="btn btn-xs" id="poiPickMapBtn" style="margin-left: auto" title="Click any visible Google Map icon to snap/capture its exact visual Lat, Long (with 🌐 Live Google ON, 1-click snaps directly by exact Place ID)">🎯 Snap / Pick</button>
       </div>
@@ -4784,6 +5047,87 @@
       </div>
     </div>
   </aside>
+
+  <!-- REFERENCE IMAGE PIN COMPARE MODAL -->
+  <div class="pincmp-backdrop" id="pinCmpBackdrop" role="dialog" aria-modal="true" aria-label="Compare Reference Map Image Pins">
+    <div class="pincmp-modal">
+      <div class="pincmp-hdr">
+        <div class="row" style="gap: 8px; align-items: center">
+          <strong style="font-size: 13.5px">🆚 Compare Map Pins from Image</strong>
+          <span class="badge" id="pinCmpHeaderBadge">No image</span>
+        </div>
+        <div class="row" style="gap: 6px">
+          <button type="button" class="btn btn-xs" id="pinCmpResetModalBtn" title="Clear image and detected pins">Reset</button>
+          <button type="button" class="btn btn-xs" id="pinCmpCloseModalBtn" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="pincmp-body">
+        <div class="pincmp-stage">
+          <div class="pincmp-toolbar">
+            <button type="button" class="btn btn-xs active" id="pinCmpToolEditBtn" title="Click image to add a missed pin icon · Right-click a ring to remove it">⊕ Edit Pins</button>
+            <button type="button" class="btn btn-xs" id="pinCmpToolColorBtn" title="Click any pin icon on the image to detect only icons matching that color">🎨 Pick Pin Color</button>
+            <button type="button" class="btn btn-xs" id="pinCmpToolAnchorBtn" title="Click 2 (or 3) landmark/pin points A, B (optional C) on this image to align 1:1 with the satellite map">🎯 Place Anchors (A→B)</button>
+            <span style="margin-left: auto"></span>
+            <button type="button" class="btn btn-xs" id="pinCmpZoomOutBtn">−</button>
+            <span id="pinCmpZoomBadge" style="min-width: 38px; text-align: center; font-size: 11px; color: #94a3b8; font-weight: 600">100%</span>
+            <button type="button" class="btn btn-xs" id="pinCmpZoomInBtn">+</button>
+            <button type="button" class="btn btn-xs" id="pinCmpZoomFitBtn">Fit</button>
+          </div>
+          <div class="pincmp-canvas-wrap" id="pinCmpCanvasWrap">
+            <canvas id="pinCmpCanvas"></canvas>
+            <div class="pincmp-drop-overlay" id="pinCmpDropOverlay">
+              <div style="font-size: 32px">📍</div>
+              <strong style="font-size: 15px">Paste or Drop Reference Map Screenshot</strong>
+              <span style="font-size: 12px; color: #94a3b8; max-width: 360px; line-height: 1.5">
+                Press <span class="imggen-kbd">Ctrl/Cmd+V</span> to paste directly, or drop/choose a PNG/JPG screenshot.<br />
+                Only the circular/colored pin icons are extracted — roads &amp; buildings are ignored.
+              </span>
+              <button type="button" class="btn btn-primary btn-sm" id="pinCmpBrowseBtn">📂 Choose Map Image</button>
+              <input type="file" id="pinCmpFileInput" accept="image/png,image/jpeg,image/webp" style="display: none" />
+            </div>
+          </div>
+        </div>
+        <aside class="pincmp-side">
+          <div class="pincmp-card">
+            <div class="card-title-row">
+              <strong style="font-size: 12px">1. Captured Pin Icons</strong>
+              <button type="button" class="btn btn-xs" id="pinCmpReplaceBtn">Replace</button>
+            </div>
+            <div class="row" style="justify-content: space-between; align-items: center">
+              <span style="font-size: 12px; color: #cbd5e1">Detected icons:</span>
+              <strong id="pinCmpDetectedCount" style="font-size: 14px; color: #34d399">0</strong>
+            </div>
+            <div class="row" style="gap: 6px; align-items: center">
+              <span class="pincmp-swatch" id="pinCmpColorSwatch"></span>
+              <span id="pinCmpColorLabel" style="font-size: 11px; color: #94a3b8; flex: 1">Auto (all icon colors)</span>
+              <button type="button" class="btn btn-xs" id="pinCmpResetColorBtn" style="display: none">Auto</button>
+            </div>
+            <div>
+              <label class="field-label" for="pinCmpSensSelect" style="margin-bottom: 3px">Detection sensitivity</label>
+              <select id="pinCmpSensSelect" style="width: 100%; font-size: 11.5px; padding: 4px 6px">
+                <option value="strict">Strict (high-contrast icons)</option>
+                <option value="balanced" selected>Balanced (recommended)</option>
+                <option value="sensitive">Sensitive (faint / small icons)</option>
+              </select>
+            </div>
+            <div class="hint" style="font-size: 11px">Click image to add a missed pin · Right-click any red circle to remove it.</div>
+          </div>
+
+          <div class="pincmp-card">
+            <strong style="font-size: 12px">2. Align &amp; Compare on Map</strong>
+            <div class="hint" id="pinCmpAnchorStatus" style="font-size: 11px">
+              Place 2 matching landmark points (<strong>A</strong> &amp; <strong>B</strong>, or 3 for tilted map) on this image, then click the same spots on your map — or use Auto-Fit.
+            </div>
+            <div class="row" style="gap: 6px">
+              <button type="button" class="btn btn-xs grow" id="pinCmpClearAnchorsBtn" disabled>Clear Anchors</button>
+              <button type="button" class="btn btn-xs btn-primary grow" id="pinCmpStartMapAlignBtn" disabled>🎯 Click A→B on Map →</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-success" id="pinCmpAutoFitBtn" disabled title="Quickly fit detected reference pins directly onto your drawn box &amp; queried pins">⚡ Quick Auto-Fit to Drawn Box</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
 
   <aside class="habox-drawer" id="haBoxPanel" role="dialog" aria-label="Generate Line Box by Size (ha)">
     <div class="poi-drawer-hdr">
@@ -6939,6 +7283,51 @@ ${folders}
         poiReviewBtn: document.getElementById("poiReviewBtn"),
         poiStraightenBtn: document.getElementById("poiStraightenBtn"),
         poiUnstraightenBtn: document.getElementById("poiUnstraightenBtn"),
+        poiCompareImgBtn: document.getElementById("poiCompareImgBtn"),
+        pinCmpBackdrop: document.getElementById("pinCmpBackdrop"),
+        pinCmpHeaderBadge: document.getElementById("pinCmpHeaderBadge"),
+        pinCmpResetModalBtn: document.getElementById("pinCmpResetModalBtn"),
+        pinCmpCloseModalBtn: document.getElementById("pinCmpCloseModalBtn"),
+        pinCmpToolEditBtn: document.getElementById("pinCmpToolEditBtn"),
+        pinCmpToolColorBtn: document.getElementById("pinCmpToolColorBtn"),
+        pinCmpToolAnchorBtn: document.getElementById("pinCmpToolAnchorBtn"),
+        pinCmpZoomOutBtn: document.getElementById("pinCmpZoomOutBtn"),
+        pinCmpZoomBadge: document.getElementById("pinCmpZoomBadge"),
+        pinCmpZoomInBtn: document.getElementById("pinCmpZoomInBtn"),
+        pinCmpZoomFitBtn: document.getElementById("pinCmpZoomFitBtn"),
+        pinCmpCanvasWrap: document.getElementById("pinCmpCanvasWrap"),
+        pinCmpCanvas: document.getElementById("pinCmpCanvas"),
+        pinCmpDropOverlay: document.getElementById("pinCmpDropOverlay"),
+        pinCmpBrowseBtn: document.getElementById("pinCmpBrowseBtn"),
+        pinCmpFileInput: document.getElementById("pinCmpFileInput"),
+        pinCmpReplaceBtn: document.getElementById("pinCmpReplaceBtn"),
+        pinCmpDetectedCount: document.getElementById("pinCmpDetectedCount"),
+        pinCmpColorSwatch: document.getElementById("pinCmpColorSwatch"),
+        pinCmpColorLabel: document.getElementById("pinCmpColorLabel"),
+        pinCmpResetColorBtn: document.getElementById("pinCmpResetColorBtn"),
+        pinCmpSensSelect: document.getElementById("pinCmpSensSelect"),
+        pinCmpAnchorStatus: document.getElementById("pinCmpAnchorStatus"),
+        pinCmpClearAnchorsBtn: document.getElementById("pinCmpClearAnchorsBtn"),
+        pinCmpStartMapAlignBtn: document.getElementById("pinCmpStartMapAlignBtn"),
+        pinCmpAutoFitBtn: document.getElementById("pinCmpAutoFitBtn"),
+        pinCmpMapBar: document.getElementById("pinCmpMapBar"),
+        pinCmpBarTitle: document.getElementById("pinCmpBarTitle"),
+        pinCmpUndoAnchorBtn: document.getElementById("pinCmpUndoAnchorBtn"),
+        pinCmpRealignBtn: document.getElementById("pinCmpRealignBtn"),
+        pinCmpSaveMissingBtn: document.getElementById("pinCmpSaveMissingBtn"),
+        pinCmpExportXlsxBtn: document.getElementById("pinCmpExportXlsxBtn"),
+        pinCmpCopyMissingBtn: document.getElementById("pinCmpCopyMissingBtn"),
+        pinCmpCloseMapBtn: document.getElementById("pinCmpCloseMapBtn"),
+        pinCmpAnchorHint: document.getElementById("pinCmpAnchorHint"),
+        pinCmpResultPane: document.getElementById("pinCmpResultPane"),
+        pinCmpFilterMissingBtn: document.getElementById("pinCmpFilterMissingBtn"),
+        pinCmpFilterMatchedBtn: document.getElementById("pinCmpFilterMatchedBtn"),
+        pinCmpFilterExtraBtn: document.getElementById("pinCmpFilterExtraBtn"),
+        pinCmpCoveragePill: document.getElementById("pinCmpCoveragePill"),
+        pinCmpInsideBoxChk: document.getElementById("pinCmpInsideBoxChk"),
+        pinCmpRadiusVal: document.getElementById("pinCmpRadiusVal"),
+        pinCmpRadiusSlider: document.getElementById("pinCmpRadiusSlider"),
+        pinCmpDiffList: document.getElementById("pinCmpDiffList"),
         poiReviewBar: document.getElementById("poiReviewBar"),
         poiReviewProgressFill: document.getElementById("poiReviewProgressFill"),
         poiReviewProgress: document.getElementById("poiReviewProgress"),
@@ -16066,6 +16455,10 @@ ${folders}
       map.on("click", (e) => {
         if (Date.now() < marqueeSuppressClickUntil) return;
         const { lat, lng } = e.latlng;
+        if (typeof pinCmpState !== "undefined" && pinCmpState && pinCmpState.pickingMapAnchors) {
+          handlePinCmpMapAnchorClick(lat, lng);
+          return;
+        }
         if (typeof haBoxState !== "undefined" && haBoxState && haBoxState.pickingCenter) {
           handleHaBoxPickCenterClick(lat, lng);
           return;
@@ -17060,6 +17453,10 @@ ${folders}
               const blob = item.getAsFile();
               if (blob) {
                 e.preventDefault();
+                if (typeof pinCmpState !== "undefined" && pinCmpState && pinCmpState.modalOpen) {
+                  loadPinCompareImageBlob(blob, "pasted-reference-map.png");
+                  return;
+                }
                 if (!imgGenState.open) openImgGenModal(1);
                 loadImageFileToImgGen(blob, "Pasted screenshot");
                 return;
@@ -17463,6 +17860,16 @@ ${folders}
           }
         }
         if (e.key === "Escape") {
+          if (typeof pinCmpState !== "undefined" && pinCmpState && pinCmpState.modalOpen) {
+            e.preventDefault();
+            closePinCompareModal();
+            return;
+          }
+          if (typeof pinCmpState !== "undefined" && pinCmpState && pinCmpState.pickingMapAnchors) {
+            e.preventDefault();
+            cancelPinCmpMapAnchorPicking();
+            return;
+          }
           if (typeof haBoxState !== "undefined" && haBoxState && haBoxState.pickingCenter) {
             e.preventDefault();
             setHaBoxPickCenter(false);
@@ -27967,6 +28374,9 @@ ${folders}
           }
         }
         renderPoiPreviewOnMap();
+        if (typeof pinCmpState !== "undefined" && pinCmpState && pinCmpState.compareActive) {
+          refreshPinCompareResults();
+        }
       }
 
       function updatePoiTargetBadge() {
@@ -29695,6 +30105,1206 @@ ${folders}
           updateHaBoxPreview();
         }
       });
+
+      /* =========================================================
+         REFERENCE IMAGE PIN COMPARE (DETECT ONLY MAP PIN ICONS & DIFF)
+      ========================================================= */
+      const pinCompareGroup = L.layerGroup().addTo(map);
+      const pinCmpState = {
+        modalOpen: false,
+        compareActive: false,
+        pickingMapAnchors: false,
+        tool: "edit", // "edit" | "color" | "anchor"
+        img: null,
+        imgW: 0,
+        imgH: 0,
+        imgName: "",
+        imgData: null,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        targetRgb: null, // [r,g,b] or null for auto
+        sensitivity: "balanced",
+        detectedPins: [], // [{ id, x, y, r, rgb }]
+        estRadius: 17,
+        imgAnchors: [], // [{ x, y }] (A, B, optional C)
+        mapAnchors: [], // [{ lat, lon }]
+        transform: null,
+        matchRadiusM: 16,
+        insideBoxOnly: true,
+        activeFilter: "missing", // "missing" | "matched" | "extra"
+        lastDiff: null,
+      };
+
+      /** Pure-JS white-ring-aware circular pin icon detector (extracts ONLY map pin icons; ignores roads, buildings, parks & text). */
+      function detectPinIconsFromImageData(rgba, W, H, opts = {}) {
+        if (!rgba || W <= 0 || H <= 0) return { pins: [], estRadius: 16 };
+        const total = W * H;
+        const targetRgb = Array.isArray(opts.targetRgb) && opts.targetRgb.length >= 3 ? opts.targetRgb : null;
+        const sens = opts.sensitivity || "balanced";
+        const minChroma = sens === "strict" ? 42 : sens === "sensitive" ? 24 : 34;
+        const minSat = sens === "strict" ? 0.34 : sens === "sensitive" ? 0.2 : 0.28;
+        const maxLum = sens === "strict" ? 185 : sens === "sensitive" ? 210 : 195;
+        const colorTol = sens === "strict" ? 48 : sens === "sensitive" ? 78 : 62;
+
+        // 1. Color mask isolating saturated non-pastel pin icons (or sampled targetRgb)
+        const mask = new Uint8Array(total);
+        for (let i = 0; i < total; i++) {
+          const o = i * 4;
+          if (rgba[o + 3] < 180) continue;
+          const r = rgba[o], g = rgba[o + 1], b = rgba[o + 2];
+          if (targetRgb) {
+            const dr = r - targetRgb[0], dg = g - targetRgb[1], db = b - targetRgb[2];
+            if (dr * dr + dg * dg + db * db <= colorTol * colorTol) mask[i] = 1;
+          } else {
+            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+            const chroma = mx - mn;
+            if (chroma >= minChroma && chroma / Math.max(1, mx) >= minSat) {
+              const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (lum <= maxLum) mask[i] = 1;
+            }
+          }
+        }
+
+        // 2. Flood-fill exterior background so enclosed white glyphs inside circular pins become solid disks
+        const bg = new Uint8Array(total);
+        const q = new Int32Array(total);
+        let qh = 0, qt = 0;
+        const pushBg = (idx) => {
+          if (!mask[idx] && !bg[idx]) {
+            bg[idx] = 1;
+            q[qt++] = idx;
+          }
+        };
+        for (let x = 0; x < W; x++) {
+          pushBg(x);
+          pushBg((H - 1) * W + x);
+        }
+        for (let y = 0; y < H; y++) {
+          pushBg(y * W);
+          pushBg(y * W + (W - 1));
+        }
+        while (qh < qt) {
+          const cur = q[qh++];
+          const cx = cur % W;
+          const cy = (cur - cx) / W;
+          if (cx > 0) pushBg(cur - 1);
+          if (cx + 1 < W) pushBg(cur + 1);
+          if (cy > 0) pushBg(cur - W);
+          if (cy + 1 < H) pushBg(cur + W);
+        }
+        const filled = new Uint8Array(total);
+        for (let i = 0; i < total; i++) {
+          if (mask[i] || !bg[i]) filled[i] = 1;
+        }
+
+        // 3. Fast 2-pass Chamfer Distance Transform (3/4 weights)
+        const INF = 10000;
+        const dist = new Int16Array(total);
+        for (let i = 0; i < total; i++) dist[i] = filled[i] ? INF : 0;
+        for (let y = 0; y < H; y++) {
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            const i = row + x;
+            let v = dist[i];
+            if (v === 0) continue;
+            if (x > 0 && dist[i - 1] + 3 < v) v = dist[i - 1] + 3;
+            if (y > 0) {
+              if (dist[i - W] + 3 < v) v = dist[i - W] + 3;
+              if (x > 0 && dist[i - W - 1] + 4 < v) v = dist[i - W - 1] + 4;
+              if (x + 1 < W && dist[i - W + 1] + 4 < v) v = dist[i - W + 1] + 4;
+            }
+            dist[i] = v;
+          }
+        }
+        for (let y = H - 1; y >= 0; y--) {
+          const row = y * W;
+          for (let x = W - 1; x >= 0; x--) {
+            const i = row + x;
+            let v = dist[i];
+            if (v === 0) continue;
+            if (x + 1 < W && dist[i + 1] + 3 < v) v = dist[i + 1] + 3;
+            if (y + 1 < H) {
+              if (dist[i + W] + 3 < v) v = dist[i + W] + 3;
+              if (x + 1 < W && dist[i + W + 1] + 4 < v) v = dist[i + W + 1] + 4;
+              if (x > 0 && dist[i + W - 1] + 4 < v) v = dist[i + W - 1] + 4;
+            }
+            dist[i] = v;
+          }
+        }
+
+        // 4. Connected components of filled[] (white-ring-separated overlapping icons stay distinct!)
+        const vis = new Uint8Array(total);
+        const comps = [];
+        const isoRadii = [];
+        const maxIconDim = Math.max(70, Math.min(140, Math.round(Math.min(W, H) * 0.14)));
+        for (let y = 0; y < H; y++) {
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            const start = row + x;
+            if (!filled[start] || vis[start]) continue;
+            vis[start] = 1;
+            qh = 0; qt = 0;
+            q[qt++] = start;
+            let minx = x, maxx = x, miny = y, maxy = y;
+            let sx = 0, sy = 0, colCnt = 0, sr = 0, sg = 0, sb = 0, maxd = 0;
+            while (qh < qt) {
+              const c = q[qh++];
+              const cx = c % W;
+              const cy = (c - cx) / W;
+              sx += cx; sy += cy;
+              if (dist[c] > maxd) maxd = dist[c];
+              if (mask[c]) {
+                colCnt++;
+                const co = c * 4;
+                sr += rgba[co]; sg += rgba[co + 1]; sb += rgba[co + 2];
+              }
+              if (cx < minx) minx = cx;
+              if (cx > maxx) maxx = cx;
+              if (cy < miny) miny = cy;
+              if (cy > maxy) maxy = cy;
+              if (cx > 0 && filled[c - 1] && !vis[c - 1]) { vis[c - 1] = 1; q[qt++] = c - 1; }
+              if (cx + 1 < W && filled[c + 1] && !vis[c + 1]) { vis[c + 1] = 1; q[qt++] = c + 1; }
+              if (cy > 0 && filled[c - W] && !vis[c - W]) { vis[c - W] = 1; q[qt++] = c - W; }
+              if (cy + 1 < H && filled[c + W] && !vis[c + W]) { vis[c + W] = 1; q[qt++] = c + W; }
+            }
+            const area = qt;
+            const bw = maxx - minx + 1;
+            const bh = maxy - miny + 1;
+            if (area >= 40 && colCnt >= 25 && bw <= maxIconDim * 2.5 && bh <= maxIconDim * 2.5) {
+              const rgb = colCnt > 0 ? [Math.round(sr / colCnt), Math.round(sg / colCnt), Math.round(sb / colCnt)] : [48, 128, 80];
+              comps.push({ area, rmax: maxd / 3.0, cx: sx / area, cy: sy / area, bw, bh, minx, miny, maxx, maxy, rgb });
+              if (bw >= 10 && bw <= maxIconDim && bh >= 10 && bh <= maxIconDim && bw / bh >= 0.72 && bw / bh <= 1.38 && area >= 70) {
+                isoRadii.push(maxd / 3.0);
+              }
+            }
+          }
+        }
+        isoRadii.sort((a, b) => a - b);
+        const estRadius = isoRadii.length > 0 ? isoRadii[Math.floor(isoRadii.length / 2)] : 16;
+
+        // 5. Extract single circles, white-ring-separated crescents, and DT-split touching blobs
+        const pins = [];
+        let nextId = 1;
+        const minArea = Math.max(40, estRadius * estRadius * 0.42);
+        const nmsSq = (estRadius * 1.05) * (estRadius * 1.05);
+
+        for (const c of comps) {
+          if (c.bw <= estRadius * 2.25 && c.bh <= estRadius * 2.25) {
+            if (c.area >= minArea && c.rmax >= estRadius * 0.25) {
+              pins.push({ id: `ref_${nextId++}`, x: Math.round(c.cx), y: Math.round(c.cy), r: estRadius, rgb: c.rgb });
+            }
+          } else {
+            // Multi-circle touching cluster without white separator -> split via local DT peaks
+            const sub = [];
+            const minV = Math.max(9, Math.round(estRadius * 0.42 * 3));
+            const y0 = Math.max(2, c.miny), y1 = Math.min(H - 3, c.maxy);
+            const x0 = Math.max(2, c.minx), x1 = Math.min(W - 3, c.maxx);
+            for (let yy = y0; yy <= y1; yy++) {
+              for (let xx = x0; xx <= x1; xx++) {
+                const v = dist[yy * W + xx];
+                if (v < minV) continue;
+                let isMax = true;
+                for (let dy = -2; dy <= 2 && isMax; dy++) {
+                  const r2 = (yy + dy) * W;
+                  for (let dx = -2; dx <= 2; dx++) {
+                    if (dist[r2 + xx + dx] > v) { isMax = false; break; }
+                  }
+                }
+                if (isMax) sub.push({ v, x: xx, y: yy });
+              }
+            }
+            sub.sort((a, b) => b.v - a.v);
+            for (const s of sub) {
+              let tooClose = false;
+              for (const ex of pins) {
+                const dx = s.x - ex.x, dy = s.y - ex.y;
+                if (dx * dx + dy * dy < nmsSq) { tooClose = true; break; }
+              }
+              if (!tooClose) {
+                pins.push({ id: `ref_${nextId++}`, x: s.x, y: s.y, r: estRadius, rgb: c.rgb });
+              }
+            }
+          }
+        }
+        return { pins, estRadius };
+      }
+
+      /** Solve exact 2D Similarity (2 anchors) or 2D Affine (3+ anchors) from image pixels to map (lat, lon). */
+      function solvePinCompareTransform(imgAnchors, mapAnchors) {
+        const n = Math.min(imgAnchors ? imgAnchors.length : 0, mapAnchors ? mapAnchors.length : 0);
+        if (n < 2) return null;
+        const refLat = mapAnchors.reduce((s, p) => s + Number(p.lat), 0) / n;
+        const refLon = mapAnchors.reduce((s, p) => s + Number(p.lon), 0) / n;
+        const proj = makeLocalMetersTransform(refLat, refLon);
+        const mPts = mapAnchors.slice(0, n).map((p) => proj.toXY(Number(p.lat), Number(p.lon)));
+        const iPts = imgAnchors.slice(0, n).map((p) => ({ x: Number(p.x), y: Number(p.y) }));
+
+        let a, b, c, d, e, f;
+        if (n === 2) {
+          const dx = iPts[1].x - iPts[0].x;
+          const dy = iPts[1].y - iPts[0].y;
+          const den = dx * dx + dy * dy;
+          if (den < 1e-6) return null;
+          const ux = mPts[1].x - mPts[0].x;
+          const uy = mPts[1].y - mPts[0].y;
+          const fy0 = -iPts[0].y, fy1 = -iPts[1].y;
+          const fdy = fy1 - fy0;
+          const sCos = (dx * ux + fdy * uy) / den;
+          const sSin = (dx * uy - fdy * ux) / den;
+          a = sCos;
+          b = sSin;
+          c = mPts[0].x - (a * iPts[0].x + b * iPts[0].y);
+          d = sSin;
+          e = -sCos;
+          f = mPts[0].y - (d * iPts[0].x + e * iPts[0].y);
+        } else {
+          const solve3 = (A, B) => {
+            const M = A.map((row, idx) => [...row, B[idx]]);
+            for (let col = 0; col < 3; col++) {
+              let piv = col;
+              for (let r = col + 1; r < 3; r++) {
+                if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+              }
+              if (Math.abs(M[piv][col]) < 1e-9) return null;
+              [M[col], M[piv]] = [M[piv], M[col]];
+              const div = M[col][col];
+              for (let k = col; k < 4; k++) M[col][k] /= div;
+              for (let r = 0; r < 3; r++) {
+                if (r === col) continue;
+                const fac = M[r][col];
+                for (let k = col; k < 4; k++) M[r][k] -= fac * M[col][k];
+              }
+            }
+            return [M[0][3], M[1][3], M[2][3]];
+          };
+          let sxx = 0, sxy = 0, syy = 0, sx = 0, sy = 0;
+          let bx0 = 0, bx1 = 0, bx2 = 0, by0 = 0, by1 = 0, by2 = 0;
+          for (let k = 0; k < n; k++) {
+            const x = iPts[k].x, y = iPts[k].y, X = mPts[k].x, Y = mPts[k].y;
+            sxx += x * x; sxy += x * y; syy += y * y; sx += x; sy += y;
+            bx0 += x * X; bx1 += y * X; bx2 += X;
+            by0 += x * Y; by1 += y * Y; by2 += Y;
+          }
+          const mat = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]];
+          const solX = solve3(mat, [bx0, bx1, bx2]);
+          const solY = solve3(mat, [by0, by1, by2]);
+          if (!solX || !solY) return null;
+          [a, b, c] = solX;
+          [d, e, f] = solY;
+        }
+        const scaleMPerPx = Math.hypot(a, d);
+        return {
+          scaleMPerPx,
+          pixelToLatLon(x, y) {
+            const X = a * x + b * y + c;
+            const Y = d * x + e * y + f;
+            return proj.toLatLon(X, Y);
+          },
+        };
+      }
+
+      /** Collect active queried pins (from Query Pins results AND/OR saved POI dot layers inside target boxes). */
+      function collectActiveQueryPinsForCompare(boxMatcher) {
+        const out = [];
+        const seen = new Set();
+        const addPin = (p) => {
+          if (!p || !Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) return;
+          const lat = Number(p.lat), lon = Number(p.lon);
+          if (boxMatcher && !boxMatcher.findMatchingBox(lat, lon)) return;
+          const key = `${String(p.name || "").toLowerCase().trim()}|${lat.toFixed(5)},${lon.toFixed(5)}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          out.push({
+            id: p.id || `q_${out.length + 1}`,
+            name: String(p.name || "Unnamed pin"),
+            category: String(p.category || ""),
+            lat,
+            lon,
+            latRaw: p.latRaw || formatPinCoordHighPrec(lat),
+            lonRaw: p.lonRaw || formatPinCoordHighPrec(lon),
+            source: p.source || "Query",
+          });
+        };
+        const liveRes = getFilteredPoiResults();
+        for (const p of liveRes) addPin(p);
+        if (out.length === 0) {
+          for (const lyr of state.layers || []) {
+            if (lyr.archived || !lyr.visible || lyr.kind === "line") continue;
+            for (const pt of lyr.points || []) {
+              addPin({
+                id: `${lyr.id}_${pt.name}`,
+                name: pt.name,
+                category: pt.category || "",
+                lat: pt.lat,
+                lon: pt.lon,
+                latRaw: pt.latRaw,
+                lonRaw: pt.lonRaw,
+                source: lyr.name,
+              });
+            }
+          }
+        }
+        return out;
+      }
+
+      /** Compare reference image pins against queried/saved map pins -> { matched, missing, extra, coveragePct }. */
+      function compareRefPinsAgainstQueryPins(refLatLonPins, queryPins, opts = {}) {
+        const matchRadiusM = Number.isFinite(Number(opts.matchRadiusM)) ? Math.max(2, Number(opts.matchRadiusM)) : 16;
+        const boxMatcher = opts.insideBoxOnly && opts.boxMatcher ? opts.boxMatcher : null;
+        const scopedRef = (refLatLonPins || []).filter((p) => {
+          if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return false;
+          if (!boxMatcher) return true;
+          return Boolean(boxMatcher.findMatchingBox(p.lat, p.lon));
+        });
+        const qList = (queryPins || []).filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon));
+
+        const pairs = [];
+        for (let ri = 0; ri < scopedRef.length; ri++) {
+          for (let qi = 0; qi < qList.length; qi++) {
+            const d = vincentyInverse(scopedRef[ri].lat, scopedRef[ri].lon, qList[qi].lat, qList[qi].lon).distance;
+            if (d <= matchRadiusM) {
+              pairs.push({ ri, qi, d });
+            }
+          }
+        }
+        pairs.sort((a, b) => a.d - b.d);
+        const usedR = new Set();
+        const usedQ = new Set();
+        const matched = [];
+        for (const pr of pairs) {
+          if (usedR.has(pr.ri) || usedQ.has(pr.qi)) continue;
+          usedR.add(pr.ri);
+          usedQ.add(pr.qi);
+          matched.push({ refPin: scopedRef[pr.ri], queryPin: qList[pr.qi], distM: pr.d });
+        }
+
+        const missing = [];
+        for (let ri = 0; ri < scopedRef.length; ri++) {
+          if (usedR.has(ri)) continue;
+          let nearestDistM = Infinity;
+          let nearestName = "";
+          for (const q of qList) {
+            const d = vincentyInverse(scopedRef[ri].lat, scopedRef[ri].lon, q.lat, q.lon).distance;
+            if (d < nearestDistM) {
+              nearestDistM = d;
+              nearestName = q.name;
+            }
+          }
+          missing.push({
+            ...scopedRef[ri],
+            missingNum: missing.length + 1,
+            nearestDistM: Number.isFinite(nearestDistM) ? nearestDistM : null,
+            nearestName,
+          });
+        }
+
+        const extra = [];
+        for (let qi = 0; qi < qList.length; qi++) {
+          if (usedQ.has(qi)) continue;
+          let nearestDistM = Infinity;
+          for (const r of scopedRef) {
+            const d = vincentyInverse(qList[qi].lat, qList[qi].lon, r.lat, r.lon).distance;
+            if (d < nearestDistM) nearestDistM = d;
+          }
+          extra.push({
+            ...qList[qi],
+            extraNum: extra.length + 1,
+            nearestDistM: Number.isFinite(nearestDistM) ? nearestDistM : null,
+          });
+        }
+
+        const totalRef = matched.length + missing.length;
+        const coveragePct = totalRef > 0 ? Math.round((matched.length / totalRef) * 100) : 100;
+        return { matched, missing, extra, totalRef, totalQuery: qList.length, coveragePct };
+      }
+
+      function setPinCmpTool(tool) {
+        pinCmpState.tool = tool;
+        if (el.pinCmpToolEditBtn) el.pinCmpToolEditBtn.classList.toggle("active", tool === "edit");
+        if (el.pinCmpToolColorBtn) el.pinCmpToolColorBtn.classList.toggle("active", tool === "color");
+        if (el.pinCmpToolAnchorBtn) el.pinCmpToolAnchorBtn.classList.toggle("active", tool === "anchor");
+        if (el.pinCmpCanvasWrap) {
+          el.pinCmpCanvasWrap.style.cursor = tool === "color" ? "cell" : "crosshair";
+        }
+      }
+
+      function fitPinCmpCanvasView() {
+        if (!pinCmpState.img || !el.pinCmpCanvasWrap) return;
+        const cw = el.pinCmpCanvasWrap.clientWidth || 720;
+        const ch = el.pinCmpCanvasWrap.clientHeight || 520;
+        const z = Math.min((cw - 28) / pinCmpState.imgW, (ch - 28) / pinCmpState.imgH, 2);
+        pinCmpState.zoom = Math.max(0.15, z);
+        pinCmpState.panX = (cw - pinCmpState.imgW * pinCmpState.zoom) * 0.5;
+        pinCmpState.panY = (ch - pinCmpState.imgH * pinCmpState.zoom) * 0.5;
+        if (el.pinCmpZoomBadge) el.pinCmpZoomBadge.textContent = `${Math.round(pinCmpState.zoom * 100)}%`;
+        renderPinCmpCanvas();
+      }
+
+      function updatePinCmpModalUi() {
+        const hasImg = Boolean(pinCmpState.img);
+        if (el.pinCmpDropOverlay) el.pinCmpDropOverlay.classList.toggle("hidden", hasImg);
+        if (el.pinCmpHeaderBadge) {
+          el.pinCmpHeaderBadge.textContent = hasImg
+            ? `${pinCmpState.imgW}×${pinCmpState.imgH} · ${pinCmpState.detectedPins.length} pins`
+            : "No image";
+        }
+        if (el.pinCmpDetectedCount) el.pinCmpDetectedCount.textContent = String(pinCmpState.detectedPins.length);
+        if (el.pinCmpColorSwatch) {
+          el.pinCmpColorSwatch.style.background = pinCmpState.targetRgb
+            ? `rgb(${pinCmpState.targetRgb[0]},${pinCmpState.targetRgb[1]},${pinCmpState.targetRgb[2]})`
+            : "conic-gradient(#10b981, #3b82f6, #f59e0b, #ef4444, #10b981)";
+        }
+        if (el.pinCmpColorLabel) {
+          el.pinCmpColorLabel.textContent = pinCmpState.targetRgb
+            ? `Picked rgb(${pinCmpState.targetRgb.join(",")})`
+            : "Auto (all icon colors)";
+        }
+        if (el.pinCmpResetColorBtn) el.pinCmpResetColorBtn.style.display = pinCmpState.targetRgb ? "" : "none";
+        const ancCnt = pinCmpState.imgAnchors.length;
+        if (el.pinCmpClearAnchorsBtn) el.pinCmpClearAnchorsBtn.disabled = ancCnt === 0;
+        if (el.pinCmpStartMapAlignBtn) {
+          el.pinCmpStartMapAlignBtn.disabled = !hasImg || pinCmpState.detectedPins.length === 0 || ancCnt < 2;
+          el.pinCmpStartMapAlignBtn.textContent =
+            ancCnt >= 3 ? "🎯 Click A→B→C on Map →" : "🎯 Click A→B on Map →";
+        }
+        if (el.pinCmpAutoFitBtn) el.pinCmpAutoFitBtn.disabled = !hasImg || pinCmpState.detectedPins.length === 0;
+        if (el.pinCmpAnchorStatus) {
+          el.pinCmpAnchorStatus.innerHTML =
+            ancCnt === 0
+              ? 'Click <strong>🎯 Place Anchors</strong>, then click 2 landmark/pin spots (<strong>A</strong> &amp; <strong>B</strong>, or 3 for tilted screenshot) — or click <strong>Quick Auto-Fit</strong>.'
+              : ancCnt === 1
+              ? '<strong>Anchor A placed!</strong> Click a second distant corner/pin (<strong>B</strong>) on the image.'
+              : `<strong>${ancCnt} anchor(s) ready (${["A", "B", "C"].slice(0, ancCnt).join(", ")})!</strong> Click <strong>Click A→B on Map</strong> (or add 3rd anchor C for skewed view).`;
+        }
+      }
+
+      function renderPinCmpCanvas() {
+        const cvs = el.pinCmpCanvas;
+        const wrap = el.pinCmpCanvasWrap;
+        if (!cvs || !wrap || typeof cvs.getContext !== "function") return;
+        const cw = wrap.clientWidth || 720;
+        const ch = wrap.clientHeight || 520;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        if (cvs.width !== Math.round(cw * dpr) || cvs.height !== Math.round(ch * dpr)) {
+          cvs.width = Math.round(cw * dpr);
+          cvs.height = Math.round(ch * dpr);
+        }
+        const ctx = cvs.getContext("2d");
+        if (!ctx) return;
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, cw, ch);
+        if (!pinCmpState.img) {
+          ctx.restore();
+          return;
+        }
+        const z = pinCmpState.zoom;
+        const ox = pinCmpState.panX;
+        const oy = pinCmpState.panY;
+        ctx.drawImage(pinCmpState.img, ox, oy, pinCmpState.imgW * z, pinCmpState.imgH * z);
+
+        for (let i = 0; i < pinCmpState.detectedPins.length; i++) {
+          const p = pinCmpState.detectedPins[i];
+          const sx = ox + p.x * z;
+          const sy = oy + p.y * z;
+          const sr = Math.max(7, (p.r || pinCmpState.estRadius) * z);
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(sx, sy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = "#facc15";
+          ctx.fill();
+        }
+
+        const labels = ["A", "B", "C"];
+        for (let i = 0; i < pinCmpState.imgAnchors.length; i++) {
+          const a = pinCmpState.imgAnchors[i];
+          const sx = ox + a.x * z;
+          const sy = oy + a.y * z;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 12, 0, Math.PI * 2);
+          ctx.fillStyle = "#2563eb";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(labels[i] || String(i + 1), sx, sy + 0.5);
+        }
+        ctx.restore();
+      }
+
+      function runPinCmpDetection() {
+        if (!pinCmpState.imgData) return;
+        const res = detectPinIconsFromImageData(
+          pinCmpState.imgData.data,
+          pinCmpState.imgW,
+          pinCmpState.imgH,
+          { targetRgb: pinCmpState.targetRgb, sensitivity: pinCmpState.sensitivity }
+        );
+        pinCmpState.detectedPins = res.pins;
+        pinCmpState.estRadius = res.estRadius;
+        updatePinCmpModalUi();
+        renderPinCmpCanvas();
+        showToast(`Detected ${res.pins.length} pin icon(s) in reference image`);
+      }
+
+      function loadPinCompareImageBlob(blob, filename = "reference-map.png") {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const off = document.createElement("canvas");
+          const maxDim = 1600;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+          const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+          const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+          off.width = w;
+          off.height = h;
+          const ctx = off.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, w, h);
+          pinCmpState.img = off;
+          pinCmpState.imgW = w;
+          pinCmpState.imgH = h;
+          pinCmpState.imgName = filename;
+          pinCmpState.imgData = ctx.getImageData(0, 0, w, h);
+          pinCmpState.imgAnchors = [];
+          pinCmpState.mapAnchors = [];
+          pinCmpState.targetRgb = null;
+          setPinCmpTool("anchor");
+          fitPinCmpCanvasView();
+          runPinCmpDetection();
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showToast("Could not load reference map image");
+        };
+        img.src = url;
+      }
+
+      function openPinCompareModal() {
+        pinCmpState.modalOpen = true;
+        if (el.pinCmpBackdrop) el.pinCmpBackdrop.classList.add("open");
+        updatePinCmpModalUi();
+        if (pinCmpState.img) {
+          setTimeout(() => fitPinCmpCanvasView(), 20);
+        }
+      }
+
+      function closePinCompareModal() {
+        pinCmpState.modalOpen = false;
+        if (el.pinCmpBackdrop) el.pinCmpBackdrop.classList.remove("open");
+      }
+
+      function renderPinCmpAnchorMarkers() {
+        pinCompareGroup.clearLayers();
+        const labels = ["A", "B", "C"];
+        pinCmpState.mapAnchors.forEach((pt, idx) => {
+          L.marker([pt.lat, pt.lon], {
+            interactive: false,
+            zIndexOffset: 900,
+            icon: L.divIcon({
+              className: "",
+              html: `<div class="pincmp-anchor-badge">${labels[idx] || idx + 1}</div>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+            }),
+          }).addTo(pinCompareGroup);
+        });
+      }
+
+      function startPinCmpMapAnchorPicking() {
+        if (pinCmpState.imgAnchors.length < 2) {
+          showToast("Place at least 2 anchor points (A & B) on the image first");
+          return;
+        }
+        closePinCompareModal();
+        closePoiQueryPanel();
+        pinCmpState.pickingMapAnchors = true;
+        pinCmpState.compareActive = false;
+        pinCmpState.mapAnchors = [];
+        renderPinCmpAnchorMarkers();
+        const need = pinCmpState.imgAnchors.length;
+        if (el.pinCmpMapBar) el.pinCmpMapBar.classList.add("visible");
+        if (el.pinCmpResultPane) el.pinCmpResultPane.style.display = "none";
+        if (el.pinCmpAnchorHint) {
+          el.pinCmpAnchorHint.style.display = "";
+          el.pinCmpAnchorHint.innerHTML = `🎯 Click matching <strong>Anchor A</strong> on the map (<strong>1 of ${need}</strong>) — Esc to cancel`;
+        }
+        if (el.pinCmpBarTitle) el.pinCmpBarTitle.textContent = "🎯 Align Reference Image to Map";
+        if (el.pinCmpUndoAnchorBtn) el.pinCmpUndoAnchorBtn.style.display = "";
+        [el.pinCmpRealignBtn, el.pinCmpSaveMissingBtn, el.pinCmpExportXlsxBtn, el.pinCmpCopyMissingBtn].forEach((b) => {
+          if (b) b.style.display = "none";
+        });
+        const mc = map && typeof map.getContainer === "function" ? map.getContainer() : null;
+        if (mc && mc.style) mc.style.cursor = "crosshair";
+      }
+
+      function cancelPinCmpMapAnchorPicking() {
+        pinCmpState.pickingMapAnchors = false;
+        pinCmpState.mapAnchors = [];
+        pinCompareGroup.clearLayers();
+        if (el.pinCmpMapBar) el.pinCmpMapBar.classList.remove("visible");
+        const mc = map && typeof map.getContainer === "function" ? map.getContainer() : null;
+        if (mc && mc.style) mc.style.cursor = "";
+      }
+
+      function handlePinCmpMapAnchorClick(lat, lng) {
+        if (!pinCmpState.pickingMapAnchors) return;
+        const need = pinCmpState.imgAnchors.length;
+        pinCmpState.mapAnchors.push({ lat, lon: lng });
+        renderPinCmpAnchorMarkers();
+        const done = pinCmpState.mapAnchors.length;
+        const labels = ["A", "B", "C"];
+        if (done < need) {
+          if (el.pinCmpAnchorHint) {
+            el.pinCmpAnchorHint.innerHTML = `🎯 Click matching <strong>Anchor ${labels[done]}</strong> on the map (<strong>${done + 1} of ${need}</strong>) — Esc to cancel`;
+          }
+          return;
+        }
+        pinCmpState.pickingMapAnchors = false;
+        const mc = map && typeof map.getContainer === "function" ? map.getContainer() : null;
+        if (mc && mc.style) mc.style.cursor = "";
+        const tf = solvePinCompareTransform(pinCmpState.imgAnchors, pinCmpState.mapAnchors);
+        if (!tf) {
+          showToast("Anchors are too close — place 2 distant landmarks");
+          openPinCompareModal();
+          return;
+        }
+        pinCmpState.transform = tf;
+        pinCmpState.compareActive = true;
+        refreshPinCompareResults();
+      }
+
+      function quickAutoFitPinCompareToBox() {
+        if (!pinCmpState.detectedPins.length) return;
+        const boxes = getPoiTargetBoxes();
+        let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+        if (boxes.length > 0) {
+          for (const b of boxes) {
+            for (const p of b.points || []) {
+              if (p.lat < minLat) minLat = p.lat;
+              if (p.lat > maxLat) maxLat = p.lat;
+              if (p.lon < minLon) minLon = p.lon;
+              if (p.lon > maxLon) maxLon = p.lon;
+            }
+          }
+        } else {
+          const bnd = map.getBounds();
+          minLat = bnd.getSouth(); maxLat = bnd.getNorth();
+          minLon = bnd.getWest(); maxLon = bnd.getEast();
+        }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const p of pinCmpState.detectedPins) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
+        if (maxX - minX < 5 || maxY - minY < 5) return;
+        const tf = solvePinCompareTransform(
+          [{ x: minX, y: minY }, { x: maxX, y: minY }, { x: minX, y: maxY }],
+          [{ lat: maxLat, lon: minLon }, { lat: maxLat, lon: maxLon }, { lat: minLat, lon: minLon }]
+        );
+        if (!tf) return;
+        pinCmpState.transform = tf;
+        pinCmpState.compareActive = true;
+        closePinCompareModal();
+        closePoiQueryPanel();
+        refreshPinCompareResults();
+        showToast("Quick Auto-Fit applied — use 🎯 Re-Align (A→B) for exact pixel alignment");
+      }
+
+      function refreshPinCompareResults() {
+        if (!pinCmpState.compareActive || !pinCmpState.transform) return;
+        const boxes = getPoiTargetBoxes();
+        const boxMatcher = boxes.length > 0 ? buildBoxSpatialMatcher(boxes, Math.max(getPoiBufferMeters(), 5)) : null;
+        const refLatLon = pinCmpState.detectedPins.map((p) => {
+          const ll = pinCmpState.transform.pixelToLatLon(p.x, p.y);
+          return {
+            id: p.id,
+            x: p.x,
+            y: p.y,
+            lat: ll.lat,
+            lon: ll.lon,
+            latRaw: formatPinCoordHighPrec(ll.lat),
+            lonRaw: formatPinCoordHighPrec(ll.lon),
+          };
+        });
+        const qPins = collectActiveQueryPinsForCompare(pinCmpState.insideBoxOnly ? boxMatcher : null);
+        const diff = compareRefPinsAgainstQueryPins(refLatLon, qPins, {
+          matchRadiusM: pinCmpState.matchRadiusM,
+          insideBoxOnly: pinCmpState.insideBoxOnly,
+          boxMatcher,
+        });
+        pinCmpState.lastDiff = diff;
+
+        pinCompareGroup.clearLayers();
+        const fActive = pinCmpState.activeFilter;
+        const opMatched = fActive === "matched" ? 0.95 : 0.65;
+        const opExtra = fActive === "extra" ? 0.98 : 0.65;
+
+        for (const m of diff.matched) {
+          L.polyline([[m.refPin.lat, m.refPin.lon], [m.queryPin.lat, m.queryPin.lon]], {
+            renderer: canvasRenderer,
+            color: "#10b981",
+            weight: fActive === "matched" ? 2 : 1.3,
+            dashArray: "3, 4",
+            opacity: opMatched,
+            interactive: false,
+          }).addTo(pinCompareGroup);
+          L.circleMarker([m.refPin.lat, m.refPin.lon], {
+            renderer: canvasRenderer,
+            radius: fActive === "matched" ? 7 : 5,
+            color: "#ffffff",
+            weight: 1.6,
+            fillColor: "#10b981",
+            fillOpacity: opMatched,
+          })
+            .bindTooltip(`🟢 Matched: ${escapeHtml(m.queryPin.name)} (${m.distM.toFixed(1)}m)`, { direction: "top" })
+            .addTo(pinCompareGroup);
+        }
+
+        for (const ex of diff.extra) {
+          L.circleMarker([ex.lat, ex.lon], {
+            renderer: canvasRenderer,
+            radius: fActive === "extra" ? 8 : 6,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: "#f59e0b",
+            fillOpacity: opExtra,
+          })
+            .bindTooltip(`🟡 Extra in Query #${ex.extraNum}: ${escapeHtml(ex.name)}`, { direction: "top" })
+            .addTo(pinCompareGroup);
+        }
+
+        for (const ms of diff.missing) {
+          const mk = L.marker([ms.lat, ms.lon], {
+            zIndexOffset: 850,
+            opacity: fActive === "missing" ? 1 : 0.6,
+            icon: L.divIcon({
+              className: "",
+              html: `<div class="pincmp-missing-pin">${ms.missingNum}</div>`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11],
+            }),
+          }).addTo(pinCompareGroup);
+          mk.bindPopup(() => {
+            const box = document.createElement("div");
+            const nearTxt =
+              ms.nearestDistM != null
+                ? `Nearest queried pin: ${ms.nearestDistM.toFixed(1)} m (${escapeHtml(ms.nearestName)})`
+                : "No queried pins nearby";
+            box.innerHTML =
+              `<div><strong style="color:#ef4444">🔴 Missing Pin #${ms.missingNum}</strong></div>` +
+              `<div style="font-size:11px;font-family:monospace;margin:2px 0">${ms.latRaw}, ${ms.lonRaw}</div>` +
+              `<div style="font-size:11px;color:#64748b;margin-bottom:6px">${nearTxt}</div>` +
+              `<div style="margin-bottom:6px"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${ms.lat},${ms.lon}`)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#2563eb;font-weight:600;text-decoration:none">🗺 Inspect on Google Maps ↗</a></div>`;
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "popup-btn primary";
+            addBtn.textContent = "➕ Capture Missing Pin";
+            addBtn.addEventListener("click", () => {
+              map.closePopup();
+              handlePoiPickMapClick(ms.lat, ms.lon);
+            });
+            box.appendChild(addBtn);
+            return box;
+          });
+        }
+
+        if (el.pinCmpMapBar) el.pinCmpMapBar.classList.add("visible");
+        if (el.pinCmpAnchorHint) el.pinCmpAnchorHint.style.display = "none";
+        if (el.pinCmpResultPane) el.pinCmpResultPane.style.display = "flex";
+        if (el.pinCmpBarTitle) el.pinCmpBarTitle.textContent = `🆚 Compare: ${diff.totalRef} ref icons vs ${diff.totalQuery} queried`;
+        if (el.pinCmpUndoAnchorBtn) el.pinCmpUndoAnchorBtn.style.display = "none";
+        [el.pinCmpRealignBtn, el.pinCmpSaveMissingBtn, el.pinCmpExportXlsxBtn, el.pinCmpCopyMissingBtn].forEach((b) => {
+          if (b) b.style.display = "";
+        });
+        if (el.pinCmpSaveMissingBtn) el.pinCmpSaveMissingBtn.disabled = diff.missing.length === 0;
+        if (el.pinCmpCopyMissingBtn) el.pinCmpCopyMissingBtn.disabled = diff.missing.length === 0;
+        if (el.pinCmpFilterMissingBtn) {
+          el.pinCmpFilterMissingBtn.textContent = `🔴 Missing: ${diff.missing.length}`;
+          el.pinCmpFilterMissingBtn.classList.toggle("active", pinCmpState.activeFilter === "missing");
+        }
+        if (el.pinCmpFilterMatchedBtn) {
+          el.pinCmpFilterMatchedBtn.textContent = `🟢 Matched: ${diff.matched.length}`;
+          el.pinCmpFilterMatchedBtn.classList.toggle("active", pinCmpState.activeFilter === "matched");
+        }
+        if (el.pinCmpFilterExtraBtn) {
+          el.pinCmpFilterExtraBtn.textContent = `🟡 Extra: ${diff.extra.length}`;
+          el.pinCmpFilterExtraBtn.classList.toggle("active", pinCmpState.activeFilter === "extra");
+        }
+        if (el.pinCmpCoveragePill) el.pinCmpCoveragePill.textContent = `${diff.coveragePct}% covered`;
+
+        if (el.pinCmpDiffList) {
+          el.pinCmpDiffList.innerHTML = "";
+          const f = pinCmpState.activeFilter;
+          const items =
+            f === "missing"
+              ? diff.missing.map((m) => ({
+                  badge: `🔴 Missing #${m.missingNum}`,
+                  sub: m.nearestDistM != null ? `closest query ${m.nearestDistM.toFixed(1)}m` : `${m.latRaw}, ${m.lonRaw}`,
+                  lat: m.lat,
+                  lon: m.lon,
+                }))
+              : f === "extra"
+              ? diff.extra.map((x) => ({
+                  badge: `🟡 Extra: ${x.name}`,
+                  sub: x.nearestDistM != null ? `closest ref ${x.nearestDistM.toFixed(1)}m` : `${x.latRaw}, ${x.lonRaw}`,
+                  lat: x.lat,
+                  lon: x.lon,
+                }))
+              : diff.matched.map((m) => ({
+                  badge: `🟢 ${m.queryPin.name}`,
+                  sub: `offset ${m.distM.toFixed(1)}m`,
+                  lat: m.refPin.lat,
+                  lon: m.refPin.lon,
+                }));
+          if (items.length === 0) {
+            el.pinCmpDiffList.innerHTML = `<div class="hint" style="padding:10px;text-align:center">${f === "missing" ? "🎉 Zero missing pins — 100% matched!" : "No pins in this category."}</div>`;
+          } else {
+            for (const it of items) {
+              const row = document.createElement("div");
+              row.className = "pincmp-row";
+              row.innerHTML = `<span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(it.badge)}</span><span style="font-size:10.5px;color:var(--text-muted);white-space:nowrap">${escapeHtml(it.sub)}</span>`;
+              row.addEventListener("click", () => {
+                map.setView([it.lat, it.lon], Math.max(map.getZoom(), 19), { animate: true });
+              });
+              el.pinCmpDiffList.appendChild(row);
+            }
+          }
+        }
+      }
+
+      function closePinCompareOverlay() {
+        pinCmpState.compareActive = false;
+        pinCmpState.pickingMapAnchors = false;
+        pinCompareGroup.clearLayers();
+        if (el.pinCmpMapBar) el.pinCmpMapBar.classList.remove("visible");
+        const mc = map && typeof map.getContainer === "function" ? map.getContainer() : null;
+        if (mc && mc.style) mc.style.cursor = "";
+      }
+
+      function saveMissingComparePinsAsLayer() {
+        const diff = pinCmpState.lastDiff;
+        if (!diff || !diff.missing.length) {
+          showToast("No missing pins to save");
+          return null;
+        }
+        const title = `🔴 Missing Pins (${diff.missing.length})`;
+        pushUndo(`Save ${diff.missing.length} missing pin(s)`);
+        const newLyr = {
+          id: "lyr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: title,
+          color: "#ef4444",
+          visible: true,
+          kind: "points",
+          dotsOnly: true,
+          poiLayer: true,
+          closed: false,
+          categoryId: null,
+          points: diff.missing.map((m) => ({
+            name: `Missing Pin #${m.missingNum}`,
+            category: "Missing Reference Pin",
+            floor: "",
+            lat: m.lat,
+            lon: m.lon,
+            latRaw: m.latRaw,
+            lonRaw: m.lonRaw,
+            shifted: false,
+          })),
+          history: [],
+        };
+        state.layers.push(newLyr);
+        lastActiveLayerId = newLyr.id;
+        saveState();
+        renderLayersList();
+        renderMapLayers();
+        showToast(`Saved ${diff.missing.length} missing pin(s) as "${title}"`);
+        return newLyr;
+      }
+
+      function buildPinCompareExcelReport(diff) {
+        const rows = [["Status", "Pin #", "Name", "Category", "Lat", "Long", "Lat, Long", "Offset / Nearest (m)", "Notes"]];
+        for (const m of (diff && diff.missing) || []) {
+          rows.push([
+            "MISSING",
+            `#${m.missingNum}`,
+            `Missing Pin #${m.missingNum}`,
+            "Missing Reference Pin",
+            m.latRaw,
+            m.lonRaw,
+            `${m.latRaw}, ${m.lonRaw}`,
+            m.nearestDistM != null ? m.nearestDistM.toFixed(1) : "",
+            m.nearestName ? `Nearest query: ${m.nearestName}` : "Not found in queried pins",
+          ]);
+        }
+        for (const x of (diff && diff.extra) || []) {
+          rows.push([
+            "EXTRA (Query Only)",
+            `#${x.extraNum}`,
+            x.name,
+            x.category || "",
+            x.latRaw,
+            x.lonRaw,
+            `${x.latRaw}, ${x.lonRaw}`,
+            x.nearestDistM != null ? x.nearestDistM.toFixed(1) : "",
+            "In Query Pins but not on reference image",
+          ]);
+        }
+        for (const mt of (diff && diff.matched) || []) {
+          rows.push([
+            "MATCHED",
+            mt.refPin.id,
+            mt.queryPin.name,
+            mt.queryPin.category || "",
+            mt.queryPin.latRaw,
+            mt.queryPin.lonRaw,
+            `${mt.queryPin.latRaw}, ${mt.queryPin.lonRaw}`,
+            mt.distM.toFixed(1),
+            "Matched reference map icon",
+          ]);
+        }
+        return buildXlsxUint8(rows, "Pin Compare Report");
+      }
+
+      if (el.poiCompareImgBtn) el.poiCompareImgBtn.addEventListener("click", openPinCompareModal);
+      if (el.pinCmpCloseModalBtn) el.pinCmpCloseModalBtn.addEventListener("click", closePinCompareModal);
+      if (el.pinCmpBrowseBtn && el.pinCmpFileInput) {
+        el.pinCmpBrowseBtn.addEventListener("click", () => el.pinCmpFileInput.click());
+      }
+      if (el.pinCmpReplaceBtn && el.pinCmpFileInput) {
+        el.pinCmpReplaceBtn.addEventListener("click", () => el.pinCmpFileInput.click());
+      }
+      if (el.pinCmpFileInput) {
+        el.pinCmpFileInput.addEventListener("change", () => {
+          const file = el.pinCmpFileInput.files && el.pinCmpFileInput.files[0];
+          if (file) loadPinCompareImageBlob(file, file.name);
+          el.pinCmpFileInput.value = "";
+        });
+      }
+      if (el.pinCmpCanvasWrap) {
+        el.pinCmpCanvasWrap.addEventListener("dragover", (e) => { e.preventDefault(); });
+        el.pinCmpCanvasWrap.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f && f.type && f.type.startsWith("image/")) loadPinCompareImageBlob(f, f.name);
+        });
+        el.pinCmpCanvasWrap.addEventListener("wheel", (e) => {
+          if (!pinCmpState.img) return;
+          e.preventDefault();
+          const rect = el.pinCmpCanvasWrap.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const ix = (mx - pinCmpState.panX) / pinCmpState.zoom;
+          const iy = (my - pinCmpState.panY) / pinCmpState.zoom;
+          const fac = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+          pinCmpState.zoom = Math.max(0.15, Math.min(6, pinCmpState.zoom * fac));
+          pinCmpState.panX = mx - ix * pinCmpState.zoom;
+          pinCmpState.panY = my - iy * pinCmpState.zoom;
+          if (el.pinCmpZoomBadge) el.pinCmpZoomBadge.textContent = `${Math.round(pinCmpState.zoom * 100)}%`;
+          renderPinCmpCanvas();
+        }, { passive: false });
+
+        el.pinCmpCanvasWrap.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          if (!pinCmpState.img) return;
+          const rect = el.pinCmpCanvasWrap.getBoundingClientRect();
+          const ix = (e.clientX - rect.left - pinCmpState.panX) / pinCmpState.zoom;
+          const iy = (e.clientY - rect.top - pinCmpState.panY) / pinCmpState.zoom;
+          let bestIdx = -1, bestD = Math.max(18, pinCmpState.estRadius * 1.45);
+          for (let i = 0; i < pinCmpState.detectedPins.length; i++) {
+            const p = pinCmpState.detectedPins[i];
+            const d = Math.hypot(p.x - ix, p.y - iy);
+            if (d < bestD) { bestD = d; bestIdx = i; }
+          }
+          if (bestIdx >= 0) {
+            pinCmpState.detectedPins.splice(bestIdx, 1);
+            updatePinCmpModalUi();
+            renderPinCmpCanvas();
+          }
+        });
+
+        let pinCmpDrag = null;
+        let pinCmpSuppressClick = false;
+        el.pinCmpCanvasWrap.addEventListener("mousedown", (e) => {
+          if (!pinCmpState.img || e.button !== 0) return;
+          pinCmpDrag = { sx: e.clientX, sy: e.clientY, px: pinCmpState.panX, py: pinCmpState.panY, moved: false };
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!pinCmpDrag) return;
+          const dx = e.clientX - pinCmpDrag.sx;
+          const dy = e.clientY - pinCmpDrag.sy;
+          if (!pinCmpDrag.moved && Math.hypot(dx, dy) > 5) pinCmpDrag.moved = true;
+          if (pinCmpDrag.moved) {
+            pinCmpState.panX = pinCmpDrag.px + dx;
+            pinCmpState.panY = pinCmpDrag.py + dy;
+            renderPinCmpCanvas();
+          }
+        });
+        window.addEventListener("mouseup", () => {
+          if (pinCmpDrag && pinCmpDrag.moved) pinCmpSuppressClick = true;
+          pinCmpDrag = null;
+        });
+
+        el.pinCmpCanvasWrap.addEventListener("click", (e) => {
+          if (pinCmpSuppressClick) { pinCmpSuppressClick = false; return; }
+          if (!pinCmpState.img) return;
+          const rect = el.pinCmpCanvasWrap.getBoundingClientRect();
+          const ix = (e.clientX - rect.left - pinCmpState.panX) / pinCmpState.zoom;
+          const iy = (e.clientY - rect.top - pinCmpState.panY) / pinCmpState.zoom;
+          if (ix < 0 || iy < 0 || ix >= pinCmpState.imgW || iy >= pinCmpState.imgH) return;
+
+          if (pinCmpState.tool === "color" && pinCmpState.imgData) {
+            const px = Math.min(pinCmpState.imgW - 1, Math.max(0, Math.round(ix)));
+            const py = Math.min(pinCmpState.imgH - 1, Math.max(0, Math.round(iy)));
+            const o = (py * pinCmpState.imgW + px) * 4;
+            pinCmpState.targetRgb = [pinCmpState.imgData.data[o], pinCmpState.imgData.data[o + 1], pinCmpState.imgData.data[o + 2]];
+            runPinCmpDetection();
+            setPinCmpTool("anchor");
+            return;
+          }
+          if (pinCmpState.tool === "anchor") {
+            if (pinCmpState.imgAnchors.length >= 3) pinCmpState.imgAnchors = [];
+            pinCmpState.imgAnchors.push({ x: ix, y: iy });
+            updatePinCmpModalUi();
+            renderPinCmpCanvas();
+            return;
+          }
+          for (let i = 0; i < pinCmpState.detectedPins.length; i++) {
+            const p = pinCmpState.detectedPins[i];
+            if (Math.hypot(p.x - ix, p.y - iy) < Math.max(10, pinCmpState.estRadius * 0.7)) {
+              pinCmpState.detectedPins.splice(i, 1);
+              updatePinCmpModalUi();
+              renderPinCmpCanvas();
+              return;
+            }
+          }
+          pinCmpState.detectedPins.push({
+            id: `ref_m_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            x: Math.round(ix),
+            y: Math.round(iy),
+            r: pinCmpState.estRadius,
+            rgb: pinCmpState.targetRgb || [48, 128, 80],
+          });
+          updatePinCmpModalUi();
+          renderPinCmpCanvas();
+        });
+      }
+      if (el.pinCmpToolEditBtn) el.pinCmpToolEditBtn.addEventListener("click", () => setPinCmpTool("edit"));
+      if (el.pinCmpToolColorBtn) el.pinCmpToolColorBtn.addEventListener("click", () => setPinCmpTool("color"));
+      if (el.pinCmpToolAnchorBtn) el.pinCmpToolAnchorBtn.addEventListener("click", () => setPinCmpTool("anchor"));
+      if (el.pinCmpResetColorBtn) {
+        el.pinCmpResetColorBtn.addEventListener("click", () => {
+          pinCmpState.targetRgb = null;
+          runPinCmpDetection();
+        });
+      }
+      if (el.pinCmpSensSelect) {
+        el.pinCmpSensSelect.addEventListener("change", () => {
+          pinCmpState.sensitivity = el.pinCmpSensSelect.value || "balanced";
+          runPinCmpDetection();
+        });
+      }
+      if (el.pinCmpClearAnchorsBtn) {
+        el.pinCmpClearAnchorsBtn.addEventListener("click", () => {
+          pinCmpState.imgAnchors = [];
+          updatePinCmpModalUi();
+          renderPinCmpCanvas();
+        });
+      }
+      if (el.pinCmpResetModalBtn) {
+        el.pinCmpResetModalBtn.addEventListener("click", () => {
+          pinCmpState.img = null;
+          pinCmpState.imgData = null;
+          pinCmpState.detectedPins = [];
+          pinCmpState.imgAnchors = [];
+          pinCmpState.mapAnchors = [];
+          pinCmpState.targetRgb = null;
+          updatePinCmpModalUi();
+          renderPinCmpCanvas();
+        });
+      }
+      if (el.pinCmpZoomInBtn) {
+        el.pinCmpZoomInBtn.addEventListener("click", () => {
+          pinCmpState.zoom = Math.min(6, pinCmpState.zoom * 1.25);
+          if (el.pinCmpZoomBadge) el.pinCmpZoomBadge.textContent = `${Math.round(pinCmpState.zoom * 100)}%`;
+          renderPinCmpCanvas();
+        });
+      }
+      if (el.pinCmpZoomOutBtn) {
+        el.pinCmpZoomOutBtn.addEventListener("click", () => {
+          pinCmpState.zoom = Math.max(0.15, pinCmpState.zoom / 1.25);
+          if (el.pinCmpZoomBadge) el.pinCmpZoomBadge.textContent = `${Math.round(pinCmpState.zoom * 100)}%`;
+          renderPinCmpCanvas();
+        });
+      }
+      if (el.pinCmpZoomFitBtn) el.pinCmpZoomFitBtn.addEventListener("click", fitPinCmpCanvasView);
+      if (el.pinCmpStartMapAlignBtn) el.pinCmpStartMapAlignBtn.addEventListener("click", startPinCmpMapAnchorPicking);
+      if (el.pinCmpAutoFitBtn) el.pinCmpAutoFitBtn.addEventListener("click", quickAutoFitPinCompareToBox);
+      if (el.pinCmpRealignBtn) el.pinCmpRealignBtn.addEventListener("click", openPinCompareModal);
+      if (el.pinCmpCloseMapBtn) el.pinCmpCloseMapBtn.addEventListener("click", closePinCompareOverlay);
+      if (el.pinCmpUndoAnchorBtn) {
+        el.pinCmpUndoAnchorBtn.addEventListener("click", () => {
+          if (pinCmpState.mapAnchors.length > 0) {
+            pinCmpState.mapAnchors.pop();
+            renderPinCmpAnchorMarkers();
+            const need = pinCmpState.imgAnchors.length;
+            const labels = ["A", "B", "C"];
+            const idx = pinCmpState.mapAnchors.length;
+            if (el.pinCmpAnchorHint) {
+              el.pinCmpAnchorHint.innerHTML = `🎯 Click matching <strong>Anchor ${labels[idx]}</strong> on the map (<strong>${idx + 1} of ${need}</strong>) — Esc to cancel`;
+            }
+          }
+        });
+      }
+      if (el.pinCmpInsideBoxChk) {
+        el.pinCmpInsideBoxChk.addEventListener("change", () => {
+          pinCmpState.insideBoxOnly = Boolean(el.pinCmpInsideBoxChk.checked);
+          refreshPinCompareResults();
+        });
+      }
+      if (el.pinCmpRadiusSlider) {
+        el.pinCmpRadiusSlider.addEventListener("input", () => {
+          pinCmpState.matchRadiusM = parseFloat(el.pinCmpRadiusSlider.value) || 16;
+          if (el.pinCmpRadiusVal) el.pinCmpRadiusVal.textContent = `${pinCmpState.matchRadiusM}m`;
+          refreshPinCompareResults();
+        });
+      }
+      [el.pinCmpFilterMissingBtn, el.pinCmpFilterMatchedBtn, el.pinCmpFilterExtraBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          pinCmpState.activeFilter = btn.getAttribute("data-cmp-filter") || "missing";
+          refreshPinCompareResults();
+        });
+      });
+      if (el.pinCmpSaveMissingBtn) el.pinCmpSaveMissingBtn.addEventListener("click", saveMissingComparePinsAsLayer);
+      if (el.pinCmpExportXlsxBtn) {
+        el.pinCmpExportXlsxBtn.addEventListener("click", () => {
+          if (!pinCmpState.lastDiff) return;
+          downloadTextFile("pin-compare-report.xlsx", buildPinCompareExcelReport(pinCmpState.lastDiff), XLSX_MIME);
+          showToast(`Exported Compare Report (${pinCmpState.lastDiff.missing.length} missing, ${pinCmpState.lastDiff.matched.length} matched, ${pinCmpState.lastDiff.extra.length} extra)`);
+        });
+      }
+      if (el.pinCmpCopyMissingBtn) {
+        el.pinCmpCopyMissingBtn.addEventListener("click", async () => {
+          const ms = (pinCmpState.lastDiff && pinCmpState.lastDiff.missing) || [];
+          if (!ms.length) return;
+          const txt = ms.map((m) => `Missing Pin #${m.missingNum}, ${m.latRaw}, ${m.lonRaw}`).join("\n");
+          const ok = await copyText(txt);
+          showToast(ok ? `Copied ${ms.length} missing pin coordinate(s)` : "Copy failed");
+        });
+      }
     })();
   </script>
 </body>
