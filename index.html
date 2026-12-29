@@ -8263,7 +8263,8 @@ ${folders}
       function saveState() {
         stateDirty = true;
         if (saveTimer) clearTimeout(saveTimer);
-        saveTimer = setTimeout(flushSaveState, 150);
+        const delayMs = state.layers.length > 150 ? 500 : 150;
+        saveTimer = setTimeout(flushSaveState, delayMs);
       }
 
       window.addEventListener("beforeunload", () => {
@@ -9153,15 +9154,38 @@ ${folders}
           l.visible = true;
           if (l.categoryId) restoredCats.add(l.categoryId);
         }
+        const isBulkRestore = targets.length > 25;
         if (Array.isArray(state.categories) && restoredCats.size > 0) {
           for (const c of state.categories) {
-            if (restoredCats.has(c.id)) c.archived = false;
+            if (restoredCats.has(c.id)) {
+              c.archived = false;
+              if (isBulkRestore) c.collapsed = true;
+            }
           }
+        }
+        let totalVisiblePts = 0;
+        for (const l of state.layers) {
+          if (!l.archived && l.visible && Array.isArray(l.points)) {
+            totalVisiblePts += l.points.length;
+          }
+        }
+        let autoHidLabels = false;
+        if (totalVisiblePts > 350 && state.showLabels) {
+          state.showLabels = false;
+          if (el.showLabelsChk) el.showLabelsChk.checked = false;
+          autoHidLabels = true;
+        }
+        if (isBulkRestore && typeof sidebarPageLimits !== "undefined") {
+          sidebarPageLimits.clear();
         }
         saveState();
         renderLayersList();
         renderMapLayers();
-        showToast(`Restored ${targets.length} layer(s)`);
+        showToast(
+          autoHidLabels
+            ? `Restored ${targets.length} layer(s) (${totalVisiblePts.toLocaleString()} pts) — hover any dot for labels`
+            : `Restored ${targets.length} layer(s)`
+        );
         return targets.length;
       }
 
@@ -11400,7 +11424,15 @@ ${folders}
         });
       }
 
+      let renderMapSeq = 0;
+      let renderMapChunkRafId = null;
+
       function renderMapLayers() {
+        const mySeq = ++renderMapSeq;
+        if (renderMapChunkRafId !== null && typeof cancelAnimationFrame === "function") {
+          cancelAnimationFrame(renderMapChunkRafId);
+          renderMapChunkRafId = null;
+        }
         const activeLayerIds = new Set();
         groupRotateHandleGroup.clearLayers();
         activeGroupRotateWidgets = null;
@@ -11409,6 +11441,20 @@ ${folders}
         );
         const selectedVisibleCount = selectedVisibleBoxes.length;
 
+        let totalVisiblePts = 0;
+        for (const layer of state.layers) {
+          const hiddenByEdit =
+            (shiftMode === "edit" &&
+              layer.id === editingLayerId &&
+              layer.kind !== "line") ||
+            (mapMode === "drawLine" && layer.id === drawLineState.editingLayerId);
+          if (!layer.visible || layer.archived || hiddenByEdit) continue;
+          totalVisiblePts += Array.isArray(layer.points) ? layer.points.length : 0;
+        }
+        const bulkFastMode = totalVisiblePts > 800;
+        const allowPermanentLabels = state.showLabels && totalVisiblePts <= 350;
+
+        const pendingBuild = [];
         for (const layer of state.layers) {
           const hiddenByEdit =
             (shiftMode === "edit" &&
@@ -11442,6 +11488,13 @@ ${folders}
             mapMode === "normal" &&
             selectedVisibleCount <= 1 &&
             (isBoxSelected || rotatingShapeLayerId === layer.id);
+          const isPriorityLayer =
+            isBoxSelected ||
+            isEditingCorners ||
+            isAddTarget ||
+            selKey.length > 0 ||
+            layer.id === lastActiveLayerId;
+          const showDomEndpoints = !bulkFastMode || isPriorityLayer;
           const renderKey = [
             pointsHash(layer.points),
             layer.color,
@@ -11456,8 +11509,8 @@ ${folders}
             useRoadBackPane ? 1 : 0,
             showRotateHandle ? 1 : 0,
             state.showLines ? 1 : 0,
-            state.showLabels ? 1 : 0,
-            state.showEndpoints ? 1 : 0,
+            allowPermanentLabels ? 1 : 0,
+            state.showEndpoints && showDomEndpoints ? 1 : 0,
             mapMode,
             isAddTarget ? 1 : 0,
             selKey,
@@ -11474,6 +11527,37 @@ ${folders}
             map.removeLayer(existing.group);
             layerGroupsMap.delete(layer.id);
           }
+          pendingBuild.push({
+            layer,
+            selKey,
+            isAddTarget,
+            isLineLayer,
+            isClosedShape,
+            isEditingCorners,
+            layerFillOpacity,
+            layerWeight,
+            isBoxSelected,
+            useRoadBackPane,
+            showRotateHandle,
+            showDomEndpoints,
+            renderKey,
+          });
+        }
+
+        const buildSingleMapLayer = (job) => {
+          const {
+            layer,
+            isAddTarget,
+            isLineLayer,
+            isClosedShape,
+            isEditingCorners,
+            layerFillOpacity,
+            layerWeight,
+            isBoxSelected,
+            showRotateHandle,
+            showDomEndpoints,
+            renderKey,
+          } = job;
 
           const group = L.layerGroup();
           const markers = [];
@@ -12480,7 +12564,7 @@ ${folders}
               const pt = layer.points[idx];
               const selected = isPointSelected(layer.id, idx);
               const endpoint =
-                isLineLayer || layer.dotsOnly
+                isLineLayer || layer.dotsOnly || !showDomEndpoints
                   ? null
                   : getVisibleEndpointRole(idx, layer.points.length);
               const canDrag = mapMode === "normal" || isAddTarget;
@@ -12507,7 +12591,7 @@ ${folders}
                 marker.bindPopup(() => createPopupNode(layer, pt, idx));
               }
               if (!isLineLayer) {
-                if (state.showLabels) {
+                if (allowPermanentLabels) {
                   const labelPrefix =
                     endpoint === "start" || endpoint === "single"
                       ? "[START] "
@@ -12520,14 +12604,19 @@ ${folders}
                     offset: [0, endpoint ? -22 : -8],
                     className: "pt-label",
                   });
-                } else {
-                  const hoverSub =
-                    layer.name + (pt.shifted ? " · aligned" : "");
-                  marker.bindTooltip(buildPinDetailTooltipHtml(pt, hoverSub), {
-                    permanent: false,
-                    direction: "top",
-                    offset: [0, endpoint ? -18 : -8],
-                    className: "pt-hover-tip",
+                } else if (typeof marker.once === "function") {
+                  // Lazy-bind rich hover tooltip on first mouseover so 14,000+ restored dots allocate zero upfront tooltip DOM/HTML
+                  marker.once("mouseover", () => {
+                    const hoverSub =
+                      layer.name + (pt.shifted ? " · aligned" : "");
+                    marker
+                      .bindTooltip(buildPinDetailTooltipHtml(pt, hoverSub), {
+                        permanent: false,
+                        direction: "top",
+                        offset: [0, endpoint ? -18 : -8],
+                        className: "pt-hover-tip",
+                      })
+                      .openTooltip();
                   });
                 }
               }
@@ -12629,7 +12718,7 @@ ${folders}
             isClosedShape,
             key: renderKey,
           });
-        }
+        };
 
         for (const [id, entry] of layerGroupsMap.entries()) {
           if (!activeLayerIds.has(id)) {
@@ -12638,23 +12727,60 @@ ${folders}
           }
         }
 
-        // Keep road shapes visually & hit-test behind houses while sharing canvasRenderer
-        for (const layer of state.layers) {
-          if (
-            !activeLayerIds.has(layer.id) ||
-            layer.kind !== "line" ||
-            !isRoadLayer(layer)
-          ) {
-            continue;
+        // Render small/normal updates synchronously; stream huge bulk restores (e.g. 952 layers / 14,551 pts) in 12ms animation frames so UI never freezes!
+        const useProgressiveChunks =
+          pendingBuild.length > 40 &&
+          typeof requestAnimationFrame === "function" &&
+          typeof performance !== "undefined" &&
+          typeof performance.now === "function";
+
+        const finishRoadOrder = () => {
+          for (const layer of state.layers) {
+            if (
+              !activeLayerIds.has(layer.id) ||
+              layer.kind !== "line" ||
+              !isRoadLayer(layer)
+            ) {
+              continue;
+            }
+            const entry = layerGroupsMap.get(layer.id);
+            if (!entry) continue;
+            if (entry.connectLine && typeof entry.connectLine.bringToBack === "function") {
+              entry.connectLine.bringToBack();
+            }
+            if (entry.selectHalo && typeof entry.selectHalo.bringToBack === "function") {
+              entry.selectHalo.bringToBack();
+            }
           }
-          const entry = layerGroupsMap.get(layer.id);
-          if (!entry) continue;
-          if (entry.connectLine && typeof entry.connectLine.bringToBack === "function") {
-            entry.connectLine.bringToBack();
+        };
+
+        if (!useProgressiveChunks) {
+          for (let i = 0; i < pendingBuild.length; i++) {
+            buildSingleMapLayer(pendingBuild[i]);
           }
-          if (entry.selectHalo && typeof entry.selectHalo.bringToBack === "function") {
-            entry.selectHalo.bringToBack();
-          }
+          finishRoadOrder();
+        } else {
+          // Render newest layers first so immediately visible/active work shows on frame 1
+          pendingBuild.reverse();
+          let cursor = 0;
+          const stepChunk = () => {
+            if (mySeq !== renderMapSeq) return;
+            renderMapChunkRafId = null;
+            const t0 = performance.now();
+            let builtHere = 0;
+            while (cursor < pendingBuild.length) {
+              buildSingleMapLayer(pendingBuild[cursor++]);
+              builtHere++;
+              if (builtHere >= 8 && performance.now() - t0 >= 12) break;
+            }
+            if (cursor < pendingBuild.length) {
+              renderMapChunkRafId = requestAnimationFrame(stepChunk);
+            } else {
+              finishRoadOrder();
+              if (allowPermanentLabels) scheduleDeclutterLabels();
+            }
+          };
+          stepChunk();
         }
 
         // Resize / Stretch / 4-Corner Warp handles when 1+ boxes selected (hidden during Pin Fit)
@@ -14043,6 +14169,46 @@ ${folders}
         return item;
       }
 
+      const sidebarPageLimits = new Map();
+
+      function appendPaginatedLayerCards(parent, list, pageKey, defaultLimit = 60) {
+        if (!Array.isArray(list) || list.length === 0) return;
+        const limit = sidebarPageLimits.get(pageKey) || defaultLimit;
+        const frag =
+          typeof document.createDocumentFragment === "function"
+            ? document.createDocumentFragment()
+            : parent;
+        const showCount = Math.min(list.length, limit);
+        for (let i = 0; i < showCount; i++) {
+          frag.appendChild(buildLayerCardElement(list[i]));
+        }
+        if (list.length > showCount) {
+          const remaining = list.length - showCount;
+          const pager = document.createElement("div");
+          pager.className = "row";
+          pager.style.cssText = "gap:6px;margin-top:6px;justify-content:center;";
+          const moreBtn = document.createElement("button");
+          moreBtn.type = "button";
+          moreBtn.className = "btn btn-xs grow";
+          moreBtn.textContent = `Show ${Math.min(60, remaining)} more (${remaining} left)`;
+          moreBtn.addEventListener("click", () => {
+            sidebarPageLimits.set(pageKey, showCount + 60);
+            renderLayersList();
+          });
+          const allBtn = document.createElement("button");
+          allBtn.type = "button";
+          allBtn.className = "btn btn-xs";
+          allBtn.textContent = `Show all (${list.length})`;
+          allBtn.addEventListener("click", () => {
+            sidebarPageLimits.set(pageKey, list.length);
+            renderLayersList();
+          });
+          pager.append(moreBtn, allBtn);
+          frag.appendChild(pager);
+        }
+        if (frag !== parent) parent.appendChild(frag);
+      }
+
       function buildCategorySection(cat, catLayers) {
         const box = document.createElement("div");
         box.className = "category-group" + (cat.collapsed ? " is-collapsed" : "");
@@ -14198,14 +14364,15 @@ ${folders}
 
         const body = document.createElement("div");
         body.className = "category-body";
-        if (catLayers.length === 0) {
-          const empty = document.createElement("div");
-          empty.className = "hint";
-          empty.textContent = "No layers yet — click + to assign layers.";
-          body.appendChild(empty);
-        } else {
-          for (const layer of catLayers) {
-            body.appendChild(buildLayerCardElement(layer));
+        // Do not build hundreds of hidden DOM cards when category is collapsed!
+        if (!cat.collapsed) {
+          if (catLayers.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "hint";
+            empty.textContent = "No layers yet — click + to assign layers.";
+            body.appendChild(empty);
+          } else {
+            appendPaginatedLayerCards(body, catLayers, `cat:${cat.id}`, 60);
           }
         }
 
@@ -14312,50 +14479,77 @@ ${folders}
 
         const body = document.createElement("div");
         body.className = "archive-body";
-        for (const layer of archivedLayers) {
-          const row = document.createElement("div");
-          row.className = "archive-item";
+        // Skip building 950+ hidden DOM rows when Archive is collapsed, and paginate when expanded!
+        if (!state.archiveCollapsed) {
+          const archLimit = sidebarPageLimits.get("__archive__") || 80;
+          const showArchCount = Math.min(archivedLayers.length, archLimit);
+          const archFrag =
+            typeof document.createDocumentFragment === "function"
+              ? document.createDocumentFragment()
+              : body;
+          for (let ai = 0; ai < showArchCount; ai++) {
+            const layer = archivedLayers[ai];
+            const row = document.createElement("div");
+            row.className = "archive-item";
 
-          const dot = document.createElement("span");
-          dot.className = "layer-color-dot";
-          dot.style.backgroundColor = layer.color;
+            const dot = document.createElement("span");
+            dot.className = "layer-color-dot";
+            dot.style.backgroundColor = layer.color;
 
-          const name = document.createElement("span");
-          name.className = "archive-item-name";
-          name.textContent = layer.name;
-          name.title = layer.name;
+            const name = document.createElement("span");
+            name.className = "archive-item-name";
+            name.textContent = layer.name;
+            name.title = layer.name;
 
-          const meta = document.createElement("span");
-          meta.className = "layer-count";
-          meta.textContent = `${layer.points.length}`;
+            const meta = document.createElement("span");
+            meta.className = "layer-count";
+            meta.textContent = `${layer.points.length}`;
 
-          const restoreBtn = document.createElement("button");
-          restoreBtn.type = "button";
-          restoreBtn.className = "btn btn-xs";
-          restoreBtn.textContent = "Restore";
-          restoreBtn.addEventListener("click", () => {
-            restoreLayersByIds(
-              new Set([layer.id]),
-              `Restore "${layer.name}"`
-            );
-          });
+            const restoreBtn = document.createElement("button");
+            restoreBtn.type = "button";
+            restoreBtn.className = "btn btn-xs";
+            restoreBtn.textContent = "Restore";
+            restoreBtn.addEventListener("click", () => {
+              restoreLayersByIds(
+                new Set([layer.id]),
+                `Restore "${layer.name}"`
+              );
+            });
 
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "btn btn-danger layer-icon-btn";
-          delBtn.textContent = "✕";
-          delBtn.title = "Permanently delete archived layer";
-          delBtn.addEventListener("click", () => {
-            if (!confirm(`Delete archived layer "${layer.name}"?`)) return;
-            pushUndo(`Delete archived "${layer.name}"`);
-            state.layers = state.layers.filter((l) => l.id !== layer.id);
-            saveState();
-            renderLayersList();
-            showToast(`Deleted "${layer.name}"`);
-          });
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn btn-danger layer-icon-btn";
+            delBtn.textContent = "✕";
+            delBtn.title = "Permanently delete archived layer";
+            delBtn.addEventListener("click", () => {
+              if (!confirm(`Delete archived layer "${layer.name}"?`)) return;
+              pushUndo(`Delete archived "${layer.name}"`);
+              state.layers = state.layers.filter((l) => l.id !== layer.id);
+              saveState();
+              renderLayersList();
+              showToast(`Deleted "${layer.name}"`);
+            });
 
-          row.append(dot, name, meta, restoreBtn, delBtn);
-          body.appendChild(row);
+            row.append(dot, name, meta, restoreBtn, delBtn);
+            archFrag.appendChild(row);
+          }
+          if (archivedLayers.length > showArchCount) {
+            const rem = archivedLayers.length - showArchCount;
+            const pager = document.createElement("div");
+            pager.className = "row";
+            pager.style.cssText = "gap:6px;margin-top:6px;justify-content:center;";
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.className = "btn btn-xs grow";
+            moreBtn.textContent = `Show ${Math.min(80, rem)} more (${rem} left)`;
+            moreBtn.addEventListener("click", () => {
+              sidebarPageLimits.set("__archive__", showArchCount + 80);
+              renderLayersList();
+            });
+            pager.appendChild(moreBtn);
+            archFrag.appendChild(pager);
+          }
+          if (archFrag !== body) body.appendChild(archFrag);
         }
 
         box.append(hdr, body);
@@ -14396,10 +14590,13 @@ ${folders}
           note.innerHTML = `All ${archivedLayers.length} layer(s) archived below — workspace is clean.`;
           el.layersList.appendChild(note);
         } else if (activeCats.length === 0) {
-          // Render newest-created active layers on top while keeping state.layers append order for exports/undo.
-          for (let i = activeLayers.length - 1; i >= 0; i--) {
-            el.layersList.appendChild(buildLayerCardElement(activeLayers[i]));
-          }
+          // Render newest-created active layers on top (paginated to keep 950+ layer workspaces instant!).
+          appendPaginatedLayerCards(
+            el.layersList,
+            activeLayers.slice().reverse(),
+            "__flat__",
+            60
+          );
         } else {
           const catIds = new Set(activeCats.map((c) => c.id));
           const layerIdx = new Map(state.layers.map((l, idx) => [l.id, idx]));
@@ -14435,9 +14632,7 @@ ${folders}
                 lbl.className = "category-uncat-label";
                 lbl.textContent = `Other layers (${uncategorized.length})`;
                 parent.appendChild(lbl);
-                for (const layer of uncategorized) {
-                  parent.appendChild(buildLayerCardElement(layer));
-                }
+                appendPaginatedLayerCards(parent, uncategorized, "__uncat__", 60);
               },
             });
           }
