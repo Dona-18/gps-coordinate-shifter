@@ -8206,6 +8206,8 @@ ${folders}
           visible: l.visible,
           archived: Boolean(l.archived),
           kind: l.kind || "points",
+          dotsOnly: Boolean(l.dotsOnly),
+          poiLayer: Boolean(l.poiLayer),
           closed: Boolean(l.closed),
           categoryId: l.categoryId || null,
           points: l.points.map((p) => ({ ...p })),
@@ -9771,9 +9773,7 @@ ${folders}
 
       function straightenLayerIndices(layer, indices) {
         if (!layer || !indices || indices.length < 3) return false;
-        // For unordered scanned POI / dots-only layers, align perpendicularly onto the
-        // best-fit principal axis (PCA) so alphabetically sorted pins form the exact street line.
-        if (layer.poiLayer || layer.dotsOnly) {
+        const applyPcaFit = () => {
           const targetPts = indices.map((idx) => layer.points[idx]);
           const fit = fitBestStraightLineMercator(targetPts);
           if (!fit) return false;
@@ -9788,29 +9788,46 @@ ${folders}
             pt.shifted = true;
           }
           return true;
+        };
+
+        // Only use free-axis PCA for dots-only layers that have no START→END connecting/guide line.
+        if (layer.dotsOnly) {
+          return applyPcaFit();
         }
+
+        // For all line-connected layers (including saved Query Pins layers), snap every intermediate dot
+        // orthogonally onto the exact START → END straight guide line while keeping START & END locked!
         const firstPt = layer.points[indices[0]];
         const lastPt = layer.points[indices[indices.length - 1]];
-        const a = L.CRS.EPSG3857.project(L.latLng(firstPt.lat, firstPt.lon));
-        const b = L.CRS.EPSG3857.project(L.latLng(lastPt.lat, lastPt.lon));
-        const vx = b.x - a.x;
-        const vy = b.y - a.y;
+        const refLat = (Number(firstPt.lat) + Number(lastPt.lat)) * 0.5;
+        const mPerDegLat = 111320;
+        const mPerDegLon = Math.max(1e-6, mPerDegLat * Math.cos((refLat * Math.PI) / 180));
+        const ax = Number(firstPt.lon) * mPerDegLon;
+        const ay = Number(firstPt.lat) * mPerDegLat;
+        const bx = Number(lastPt.lon) * mPerDegLon;
+        const by = Number(lastPt.lat) * mPerDegLat;
+        const vx = bx - ax;
+        const vy = by - ay;
         const lenSq = vx * vx + vy * vy;
-        if (lenSq < 1e-6) return false;
+        if (lenSq < 1e-6) {
+          // If first & last dots share the exact same spot (e.g. closed loop), fall back to PCA fit
+          return applyPcaFit();
+        }
 
         pushUndo(`Straighten "${layer.name}"`);
 
         for (let k = 1; k < indices.length - 1; k++) {
           const idx = indices[k];
           const pt = layer.points[idx];
-          const p = L.CRS.EPSG3857.project(L.latLng(pt.lat, pt.lon));
-          const t = ((p.x - a.x) * vx + (p.y - a.y) * vy) / lenSq;
-          const proj = L.point(a.x + t * vx, a.y + t * vy);
-          const ll = L.CRS.EPSG3857.unproject(proj);
-          pt.lat = ll.lat;
-          pt.lon = ll.lng;
-          pt.latRaw = formatShiftedCoord(ll.lat);
-          pt.lonRaw = formatShiftedCoord(ll.lng);
+          const px = Number(pt.lon) * mPerDegLon;
+          const py = Number(pt.lat) * mPerDegLat;
+          const t = ((px - ax) * vx + (py - ay) * vy) / lenSq;
+          const nLat = (ay + t * vy) / mPerDegLat;
+          const nLon = (ax + t * vx) / mPerDegLon;
+          pt.lat = nLat;
+          pt.lon = nLon;
+          pt.latRaw = formatShiftedCoord(nLat);
+          pt.lonRaw = formatShiftedCoord(nLon);
           pt.shifted = true;
         }
         return true;
