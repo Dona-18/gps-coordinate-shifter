@@ -6218,11 +6218,12 @@ ${folders}
       }
 
       const SMART_POI_NAME_CATEGORY_RULES = [
-        // 1. Facilities, Parking, Restrooms, Entrances, Transit, EV, Gas (checked BEFORE mall names!)
+        // 1. Facilities, Parking, Restrooms, Entrances, Transit, EV, Gas, Energy (checked BEFORE generic mall/coffee!)
         [/\b(?:restroom|toilets?|w\.c\.?$)\b|បន្ទប់ទឹក|ที่หมา\s*เยี่ยว/i, "Public Restroom"],
         [/\b(?:charging\s*station|charge\+|chargeplus|sdb\s*power)\b/i, "EV Charging Station"],
         [/\b(?:battery\s*recycling)\b/i, "Recycling Point"],
-        [/\b(?:totalenergies|gas\s*station)\b|ស្ថានីយតេលា/i, "Gas Station"],
+        [/\b(?:totalenergies|gas\s*station|petrol\s*station|fuel\s*station|ptt\s*station|caltex|sokimex|savimex)\b|ស្ថានីយតេលា|ស្ថានីយប្រេង/i, "Gas Station"],
+        [/\b(?:solar\s*energy|solar\s*power|renewable\s*energy|energy|petroleum|power\s*(?:company|plant|supply|solutions?|group|systems?))\b|ថាមពល|សូឡា/i, "Energy & Power Company"],
         [/\b(?:secure\s*parking|parking\s*lots?|parking\s*garage|parking\s*gate|parking\s*aeon|motorbike\s*parking|motobike\s*parking|motorcycle\s*park|parking$)\b|摩托停车位|កន្លែងផ្ញើរ?ម៉ូតូ|ផ្ញើម៉ូតូ|ចំណត/i, "Parking Lot"],
         [/\b(?:railway\s*station|train\s*station|royal\s*train\s*square|train\s*square\s*station)\b|ស្ថាននីយ៍រថភ្លើង/i, "Train Station"],
         [/\bbus\s*stop\b|\|\s*(?:charles\s*de\s*gaulle|street\s*\d+|sampov|orussey|roundabout|cup\s*&\s*cone)|airport\s*bus/i, "Bus Stop"],
@@ -6232,7 +6233,7 @@ ${folders}
         // 2. Payment Kiosks, ATMs, Banks & Financial Services
         [/\b(?:u-?pay\s*kiosk|paygo)\b/i, "Payment Kiosk"],
         [/\b(?:atm|self[\s\-]*service\s*banking|self[\s\-]*banking|cash[\s\-]*in)\b/i, "ATM"],
-        [/\b(?:moneygram|western\s*union|true\s*money|truemoney|pawnshop|money\s*exchange)\b|ប្តូរប្រាក់|ផ្ទេរប្រាក់/i, "Financial Services"],
+        [/\b(?:moneygram|western\s*union|true\s*money|truemoney|pawnshop|money\s*exchange|microfinance|mfi)\b|មីក្រូហិរញ្ញវត្ថុ|ប្តូរប្រាក់|ផ្ទេរប្រាក់/i, "Financial Services"],
         [/\b(?:aba\s+aeon|acleda\s+bank|canadia\s*bank|kb\s*prasac|sathapana\s*bank|ppcbank|ftb|foreign\s*trade\s*bank|rhb\s*indochina|vattanac\s*bank|maybank|bred\s*bank|cimb\s*bank|woori\s*bank|j\s*trust\s*royal|phillip\s*bank|prince\s*bank|maruhan|mohanokor|sacombank|anz\s*royal|icbc|bank\s*of\s*china|standard\s*chartered|industrial\s*bank\s*of\s*korea|sumitomo\s*mitsui|smbc|aeon\s*specialized\s*bank|apd\s*bank|camko\s*specialized\s*bank|cambodia\s*post\s*bank|cambodian\s*public\s*bank|campu\s*bank|asian\s*development\s*bank|world\s*bank|french\s*development\s*agency|wing\s*bank)\b|ធនាគារ|銀行|银行/i, "Bank"],
 
         // 3. Cinema, Arcade, Playgrounds, Sports, Lounges & Venues
@@ -6243,34 +6244,35 @@ ${folders}
         [/\b(?:go[\s\-]*kart)\b/i, "Go-Kart Track"],
         [/\b(?:jouvence\s*fitness|fitology|avatar\s*fitness|atlas\s*fitness|gunze\s*sports|phokeethra\s*sports|sofitel\s*sport|cambodiana\s*fitness|fitnessone|one\s*goal\s*jumping|pump\s*it\s*up|ascaro\s*padel|picklemonster|pickleball|table\s*tennis|golf\s*town|docus\s*golf|pilates|kombat\s*academy|dance\s*(?:studio|academy)|taekwondo|karate|basketball\s*court|petanque|running\s*field|sports?\s*field|athletic\s*field|swimming\s*pool|home\s*gym|gym|fitness)\b|អាងហែលទឹក|តារាងបាល់|កីឡាស្ថាន/i, "Gym & Sports Facility"],
         [/\b(?:aeon\s*lounge|aeon\s*mean\s*chey\s*lounge|hanuman\s*lounge|komnu\s*lounge)\b/i, "Lounge"],
-        [/\b(?:aeon\s*hall|connexion$|connexion\s*innovation|dreamslab|peanex\s*venue|pgct\s*center|rupp\s*auditorium|wedding\s*venue|event\s*venue|kh\s*ticket)\b/i, "Event & Community Venue"],
-        [/\b(?:regus|smart\s*startup\s*space|the\s*atom|co[\-\s]*working|vattanac\s*capital$|canadia\s*tower$|maline\s*office$|exchange\s*square\s*tower)\b|រីហ្គីស\s*ប៊ីហ្សនេស/i, "Business & Coworking Center"],
+        [/^(?:aeon\s*hall|connexion|connexion\s*innovation\s*lab|dreamslab|peanex\s*venue|pgct\s*center|rupp\s*auditorium|kh\s*ticket)$|\b(?:wedding\s*venue|event\s*venue)\b/i, "Event & Community Venue"],
+        [/^(?:regus|smart\s*startup\s*space|the\s*atom|vattanac\s*capital|canadia\s*tower|maline\s*office|exchange\s*square\s*tower)$|\bco[\-\s]*working\b|រីហ្គីស\s*ប៊ីហ្សនេស/i, "Business & Coworking Center"],
 
         // 4. Pharmacy, Healthcare, Salons, Spas, Cleaning, Laundry & Photo Booths
         [/\b(?:aosotplus|ucare|pharmart|community\s*pharmacy|vitamin\s*drug|pharmacy)\b|យូឃែរហ្វាម៉ា|ឱសថស្ថាន|ឳសថស្ថាន/i, "Pharmacy"],
-        [/\b(?:intercare\s*hospital|japan\s*eye\s*hospital|maternity\s*clinic|preah\s*kossamak|bumrungrad|mahkota|calmette|hospital)\b|មន្ទីរពេទ្យ|医院/i, "Hospital"],
+        [/\b(?:veterinary|vet\s*clinic|animal\s*hospital|pet\s*clinic)\b|ពេទ្យសត្វ/i, "Veterinary Clinic"],
+        [/\b(?:intercare\s*hospital|japan\s*eye\s*hospital|maternity\s*clinic|preah\s*kossamak|bumrungrad|mahkota|calmette)\b|(?<!coffee[\s+].*)\bhospital\b|មន្ទីរពេទ្យ|医院/i, "Hospital"],
         [/\b(?:dental)\b|ព្យាបាលធ្មេញ/i, "Dental Clinic"],
-        [/\b(?:medical\s*center|dermatology|plastic\s*surgery|neurosurgery|acupuncture|physiotherapy|reproductive\s*medicine|clinic|vitallife|ihh\s*healthcare)\b|扁鹊中医|体检中心|再生医学|ផ្នែកជំងឺ|កន្លែងចាក់វ៉ាក់សាំង|បន្ទប់ថែរក្សាសុខភាព/i, "Medical Clinic"],
+        [/\b(?:medical\s*cent(?:er|re)|polyclinic|dermatology|plastic\s*surgery|neurosurgery|acupuncture|physiotherapy|reproductive\s*medicine|clinic|vitallife|ihh\s*healthcare)\b|មន្ទីរពហុព្យាបាល|扁鹊中医|体检中心|再生医学|ផ្នែកជំងឺ|កន្លែងចាក់វ៉ាក់សាំង|បន្ទប់ថែរក្សាសុខភាព/i, "Medical Clinic"],
         [/\b(?:guardian\s*cambodia|natureaid|norm\s*(?:aeon|exchange|k\s*mall|kmall)|japan\s*health\s*&\s*beauty|gintell|osim|phiten|firmax3|liva\s*balance|q\s*nano[\-\s]*x|rohto|hearingfuturecare)\b|燕都燕窝|កៅអៀកសុខភាព/i, "Health & Wellness Store"],
         [/\b(?:cleen)\b/i, "Shoe & Bag Cleaning Service"],
         [/\b(?:laundry|iclean|mini\s*wash)\b|洗衣|បោកអ៊ុត|បោកគក់/i, "Laundry Service"],
         [/\b(?:selfie\s*booth|life4cuts|photo\s*friend\s*zone|photobooth|photolab)\b|ហ្វូតូ/i, "Photo Booth & Studio"],
         [/\b(?:barber|barbershop)\b|កាត់សក់|理发店/i, "Barber Shop"],
-        [/\b(?:nail\s*art|nail\s*salon|nails?\b)\b|ណែល/i, "Nail Salon"],
-        [/\b(?:leekaja|tulip\s*(?:natural\s*)?salon|belyna|daon\s*korean\s*hair|kraemer|beautyfarm|beauty\s*salon|hair\s*salon|hair\s*studio|hair\s*wash|hair\s*k)\b|美丽田园|罗亚帝|伊人坊|សាឡន/i, "Beauty & Hair Salon"],
-        [/\b(?:massage|spa|aesthetic\s*center|skin\s*care\s*clinic|pedi:mani:cure)\b|医疗美容|រីសត\s*&\s*ស្ប៉ា/i, "Spa & Wellness Center"],
+        [/\b(?:nail\s*art|nail\s*salon|nails?)\b|ណែល/i, "Nail Salon"],
+        [/\b(?:leekaja|tulip\s*(?:natural\s*)?salon|belyna|daon\s*korean\s*hair|kraemer|beautyfarm|beauty\s*(?:salon|bar)|hair\s*(?:salon|studio|wash|k)|salon)\b|美丽田园|罗亚帝|伊人坊|សាឡន/i, "Beauty & Hair Salon"],
+        [/\b(?:massage|spa|aesthetic\s*(?:center|centre|&\s*wellness)|skin\s*care(?:\s*(?:clinic|&\s*laser))?|laser\s*cent(?:er|re)|pedi:mani:cure)\b|医疗美容|រីសត\s*&\s*ស្ប៉ា/i, "Spa & Wellness Center"],
 
         // 5. Opticians, Watches, Jewelry, Cosmetics
         [/\b(?:owndays|megane\s*prince|paris\s*miki|eye\s*care\s*optic|the\s*glasses|optic(?:al)?|mujosh|shade\s*society|helen\s*keller\s*cambodia)\b|视光中心|វែនតា/i, "Optician & Eyewear Store"],
         [/\b(?:g-?shock|casio|ice[\-\s]*watch|mido\s*watch|klassy\s*watches?|watch\s*empire|watch\s*collection|time\s*station|omega\s*boutique|swatch|romanson|julius\s*watch|watch\s*shop)\b|ពិភពនាឡិកា|លក់នាឡិកា|ធ្វេីនាឡិកា/i, "Watch Store"],
-        [/\b(?:pandora|apm\s*monaco|estelle|chj\s*jewellery|chow\s*tai\s*seng|lukfook|angie\s*pearl|nana\s*pearl|risis|j\.?estina|bering|le\s*moon|laomiao|925\s*sterling|diamom?d|jewel(?:ry|lery))\b|គ្រឿងអលង្ការ|គ្រឿងអង្ការ|ហាងមាស|លក់មាស|លក់កាឡៃ|គ្រឿងកាឡៃ|ពេជ្រ|ផ្លាកទីន|珠宝/i, "Jewelry Store"],
-        [/\b(?:l.?occitane|clarins|the\s*body\s*shop|the\s*saem|nature\s*republic|tony\s*moly|bodia|shiseido|revlon|l.?or[eé]al|note\s*cosmetics|mediheal|oriental\s*princess|elianto|skeyn?dor|jayjun|menard|the\s*face\s*shop|javin|perfume|parfumerie|fragrance|cosmetics?)\b|ប៊ីយូធីឃែរ|គ្រឿងសំអាង|គ្រឿងក្រអូប|ស្គីនឃែរ|សម្រស់ធម្មជាតិ/i, "Cosmetics & Beauty Store"],
+        [/\b(?:jewel\s*cafe|pandora|apm\s*monaco|estelle|chj\s*jewellery|chow\s*tai\s*seng|lukfook|angie\s*pearl|nana\s*pearl|risis|j\.?estina|bering|le\s*moon|laomiao|925\s*sterling|diamom?d|jewel(?:ry|lery))\b|គ្រឿងអលង្ការ|គ្រឿងអង្ការ|ហាងមាស|លក់មាស|លក់កាឡៃ|គ្រឿងកាឡៃ|ពេជ្រ|ផ្លាកទីន|珠宝/i, "Jewelry Store"],
+        [/\b(?:l.?occitane|clarins|the\s*body\s*shop|the\s*saem|nature\s*republic|tony\s*moly|bodia|shiseido|revlon|l.?oreal|lancome|note\s*cosmetics|mediheal|oriental\s*princess|elianto|skeyn?dor|jayjun|menard|the\s*face\s*shop|javin|perfume|parfumerie|fragrance|cosmetics?)\b|ប៊ីយូធីឃែរ|គ្រឿងសំអាង|គ្រឿងក្រអូប|ស្គីនឃែរ|សម្រស់ធម្មជាតិ/i, "Cosmetics & Beauty Store"],
 
         // 6. Books, Toys, Baby, Electronics, Telecom, Florist, Pets, Copy, Locksmith
         [/\b(?:ibc\s*(?:international|aeon)|books\s*kinokuniya|tsutaya\s*bookstore|book\s*store|bookstore|stationery|lamy)\b|សម្ភារៈសិក្សា/i, "Book & Stationery Store"],
         [/\b(?:52toys|toys\s*&\s*me|monument\s*toys|tamiya|kids\s*republic|ani\s*anime|toy\s*store|toyshop|toys)\b/i, "Toy & Hobby Store"],
         [/\b(?:combi|baby\s*store|baby\s*shop|baby\s*charm)\b|សំភារៈទារក/i, "Baby Store"],
-        [/\b(?:ione|ismart|digibox|sokly|oppo|huawei\s*shop|mi\s*home|garmin|bose|kfour|panasonic|delonghi|joyroom|k2\s*computer|khcamera|hakse|phone\s*shop|mobile\s*store|mmobile|electronics?|nano\s*sound|cctv|canon\s*center|aircon)\b|អាយវ័ន្ត|数码城|ទូរស័ព្ទ|ទូរសព្ទ|ទូរសព្វ័|កាមេរ៉ា|វិទ្យុ|ស៊ីឌី|គ្រឿងអគ្គិសនី|គ្រឿងអគ្គីសនី|គ្រឿងអេឡិចត្រូនិច|គ្រឿងភ្លើង/i, "Electronics & Mobile Store"],
+        [/\b(?:ione|ismart|digibox|sokly|oppo|huawei\s*shop|mi\s*home|garmin|bose|kfour|panasonic|delonghi|joyroom|k2\s*computer|khcamera|hakse|phone\s*shop|mobile\s*store|mmobile|electronics?|nano\s*sound|cctv|canon\s*center|camera\s*(?:store|shop)|aircon)\b|អាយវ័ន្ត|数码城|ទូរស័ព្ទ|ទូរសព្ទ|ទូរសព្វ័|កាមេរ៉ា|វិទ្យុ|ស៊ីឌី|គ្រឿងអគ្គិសនី|គ្រឿងអគ្គីសនី|គ្រឿងអេឡិចត្រូនិច|គ្រឿងភ្លើង/i, "Electronics & Mobile Store"],
         [/\b(?:smart\s*shop|smart\s*dealer|smart-connexion|cellcard|metfone|craig\s*wireless|mobile\s*c&c)\b|ស្មាតសប|ក្រេក\s*វ៉ាយអើលេស/i, "Telecommunications Store"],
         [/\b(?:florist|flower)\b|ផ្កាស្រស់|ហាងផ្កា|ក្រដាសផ្កា/i, "Florist"],
         [/\b(?:pet\s*shop)\b/i, "Pet Store"],
@@ -6289,24 +6291,24 @@ ${folders}
         [/\b(?:foods?\s*court|food\s*park|food\s*center)\b|ញ៉ាំចម្រុះ/i, "Food Court"],
         [/\b(?:krispy\s*kreme|big\s*apple\s*donuts|donuts?\s*&?\s*snacks?)\b/i, "Donut Shop"],
         [/\b(?:breadtalk|eric\s*kayser|tous\s*les\s*jours|85c\s*bakery|cinnabon|papa\s*pain|cambodia\s*bagels|21\s*bakery|aeon.s?\s*bakery|masao\s*chip\s*mong|fuwari|castella|la\s*brioche|dearmybread|butterfly\s*patisserie|bakery|pastry|cake\s*shop|patisserie)\b|នំបុ័ង|ហាងនំ/i, "Bakery"],
-        [/\b(?:koi\s*th[eé]|chatime|gong\s*cha|dakasi|kamu\s*tea|the\s*alley|chatramue|heekcaa|hero\s*tea|k\s*tea|teabrary|happy\s*tea|twg\s*tea|tea\s*kingdom|uniq-tea|raracha|dek\s*cha|fire\s*tiger|milk\s*tea|tea\s*house|tea\s*store|boba)\b/i, "Tea House"],
-        [/\b(?:starbucks|brown\s*(?:coffee|roastery|caf[eé]|k\s*mall)|tube\s*coffee|caf[eé]\s*amazon|cafe\s*amazon|arabica|the\s*coffee\s*club|louisa\s*coffee|caffe\s*bene|luna\s*(?:prime|coffee)|edel\s*caf[eé]|mobile\s*coffee|ya\s*kun\s*kaya|once\s*coffee|nextcup|the\s*rest\s*(?:caf[eé]|chip\s*mong)|vito\s*caffe|coffee|caf[eé]|espresso|roastery)\b|ព្រៃ\s*កាហ្វេ|ប្រោន|កាហ្វេ/i, "Coffee Shop"],
+        [/\b(?:koi\s*the|chatime|gong\s*cha|dakasi|kamu\s*tea|the\s*alley|chatramue|heekcaa|hero\s*tea|k\s*tea|teabrary|happy\s*tea|twg\s*tea|tea\s*kingdom|uniq-tea|raracha|dek\s*cha|fire\s*tiger|milk\s*tea|tea\s*house|tea\s*store|boba|matcha)\b/i, "Tea House"],
+        [/\b(?:starbucks|brown\s*(?:coffee|roastery|cafe|k\s*mall)|tube\s*coffee|cafe\s*amazon|arabica|the\s*coffee\s*club|louisa\s*coffee|caffe\s*bene|luna\s*(?:prime|coffee)|edel\s*cafe|mobile\s*coffee|ya\s*kun\s*kaya|once\s*coffee|nextcup|the\s*rest\s*(?:cafe|chip\s*mong)|vito\s*caffe|coffee|cafe|caffe|espresso|roastery)\b|ព្រៃ\s*កាហ្វេ|ប្រោន|កាហ្វេ/i, "Coffee Shop"],
         [/\b(?:eva\s*premium\s*ice)\b/i, "Ice & Beverage Supplier"],
-        [/\b(?:dairy\s*queen|swensen.?s|mixue|ai-?cha|yol[eé]|llaollao|gelatofix|snow\s*yogru?t|d.?yogurt|the\s*kori|roll\s*roll\s*ice|bingchun|ice\s*cream|yogurt|gelato|dessert)\b|បង្អែម|ការ៉េម/i, "Ice Cream & Dessert Shop"],
+        [/\b(?:dairy\s*queen|swensen.?s|mixue|ai-?cha|yole|llaollao|gelatofix|snow\s*yogru?t|d.?yogurt|the\s*kori|roll\s*roll\s*ice|bingchun|ice\s*cream|yogurt|gelato|dessert)\b|បង្អែម|ការ៉េម/i, "Ice Cream & Dessert Shop"],
         [/\b(?:boost\s*juice|juice|smoothie|sugarcane)\b|ទឹកក្រឡុក|ទឹកផ្លែឈើ/i, "Juice & Smoothie Shop"],
         [/\b(?:kfc|burger\s*king|carl.?s\s*jr|texas\s*chicken|louisiana\s*famous|lucky\s*burger|lucky\s*chicken|burger\s*boi|potato\s*corner|wow\s*potato|s\s*potato|happy\s*potato|fried\s*chicken|fast\s*food)\b|ប្រហិត/i, "Fast Food Restaurant"],
         [/\b(?:pizza\s*hut|tpc\s*pizza|papa\s*johns|little\s*caesars|pezzo|pizza)\b/i, "Pizza Restaurant"],
         [/\b(?:sakura\s*buffet|ichiban\s*buffet|doridori|shaburi|kintan|buffet)\b|ប៊ូហ្វេ/i, "Buffet Restaurant"],
         [/\b(?:master\s*suki|mastersukisoup|little\s*sheep|mo-mo-paradise|bijin\s*nabe|bijinnabe|shabu-shabu|shoo\s*loong\s*kan|xiaogu\s*jiejie|kaixin\s*malatang|wukong\s*malatang|yangguofu|lala\s*malatang|chilie\s*billie|romlerk|hot\s*pot|hotpot|suki|malatang)\b|រំលឹក|麻辣烫|火锅|ស៊ុគី|ស៊ុប/i, "Hot Pot Restaurant"],
-        [/\b(?:gyu-kaku|yakiniku\s*like|seorae|magal|kinkaku\s*bbq|nice\s*two\s*meat|master\s*grill|korean\s*grill|santa\s*f[eé]|steaklub|steakhouse|steak\s*house|bbq|barbecue|yakiniku)\b|សាច់អាំង|គោដុត|烧烤/i, "BBQ & Steakhouse Restaurant"],
-        [/\b(?:ajisen\s*ramen|machida\s*shoten|genki\s*sushi|sushi\s*zo|sushi\s*box|ootoya|le-ta-su|ringer\s*hut|tokyo\s*caf[eé]\s*kitchen|hiko\s*teppanyaki|marugame\s*udon|mugiya\s*udon|ramen|sushi|udon|teppanyaki|japanese\s*restaurant)\b|大戸屋/i, "Japanese Restaurant"],
-        [/\b(?:bonchon|mashi\s*noro|kimmo|the\s*gimbap|golmok|korean\s*(?:restaurant|cuising))\b|មីហឹរ|មីហិរ|តៅហ៊ូស្អុយ/i, "Korean Restaurant"],
+        [/\b(?:gyu-kaku|yakiniku\s*like|seorae|magal|kinkaku\s*bbq|nice\s*two\s*meat|master\s*grill|korean\s*grill|santa\s*fe|steaklub|steakhouse|steak\s*house|steak|bbq|barbecue|yakiniku)\b|សាច់អាំង|គោដុត|烧烤/i, "BBQ & Steakhouse Restaurant"],
+        [/\b(?:ajisen\s*ramen|machida\s*shoten|genki\s*sushi|sushi\s*zo|sushi\s*box|ootoya|le-ta-su|ringer\s*hut|tokyo\s*cafe\s*kitchen|hiko\s*teppanyaki|marugame\s*udon|mugiya\s*udon|fuji\s*restaurant|ramen|sushi|udon|teppanyaki|japanese\s*restaurant)\b|大戸屋/i, "Japanese Restaurant"],
+        [/\b(?:bonchon|mashi\s*noro|kimmo|the\s*gimbap|golmok|korean\s*(?:restaurant|cuising|cuisine))\b|មីហឹរ|មីហិរ|តៅហ៊ូស្អុយ/i, "Korean Restaurant"],
         [/\b(?:kungfu\s*kitchen|crystal\s*jade|paradise\s*dynasty|the\s*ming\s*room|dim\s*sum|duck\s*kingdom|chongqing\s*noodles|snail\s*noro|wukong\s*dumplings|zhan\s*liang|fu\s*lu\s*zu|tian\s*mimi|chinese\s*restaurant|cantonese)\b|大唐|乐仔|发起人肉骨茶|粉王|桂林米粉|潮汕牛排|绝味/i, "Chinese Restaurant"],
         [/\b(?:the\s*lobster\s*bay|the\s*oyster\s*bar|juicy\s*oyster|bongcrab|seafood)\b|បងក្រេប|គ្រឿងសមុទ្រ|គ្រឿងសមុទ្យ/i, "Seafood Restaurant"],
-        [/\b(?:runam|g[aá]nh|hanoi\s*corner|pho\s*citi|pho\s*cali|citi\s*pho|mekong\s*pho|vietnamese|ph[oở])\b/i, "Vietnamese Restaurant"],
+        [/\b(?:runam|ganh|hanoi\s*corner|pho\s*citi|pho\s*cali|citi\s*pho|mekong\s*pho|vietnamese|pho)\b/i, "Vietnamese Restaurant"],
         [/\b(?:bangkok\s*kitchen|s&p\s*restaurant|maya\s*thai|red\s*chili|thai\s*(?:food|restaurant)|boat\s*noodle|boatnoodle)\b|គុយទាវទូក|គុណទាវទូក/i, "Thai Restaurant"],
-        [/\b(?:park\s*caf[eé]|pka\s*k.nhey|banteay\s*srey|cambodian\s*curry|phumkhmernak)\b|ផ្កាខ្ញី|បន្ទាយស្រី|ភូមិខ្មែរ|នំបញ្ចុក|ណែមបាត់ដំបង|កុយទាវ|គុយទាវ|តុយទាវ|បបរ|ហាងបាយ|អាហារដ្ឋាន|ភោជនីយដ្ឋាន/i, "Cambodian Restaurant"],
-        [/\b(?:pepper\s*lunch|hard\s*rock\s*cafe|brasserie\s*louis|le\s*gourmet|la\s*coupole|bel\s*cibo|bistro\s*romano|do\s*forni|vegetarian|restaurant|eatery|kitchen|noodle|diner|canteen|bistro)\b|ម្ហូបបួស|素食/i, "Restaurant"],
+        [/\b(?:park\s*cafe|pka\s*k.nhey|banteay\s*srey|cambodian\s*curry|phumkhmernak)\b|ផ្កាខ្ញី|បន្ទាយស្រី|ភូមិខ្មែរ|នំបញ្ចុក|ណែមបាត់ដំបង|កុយទាវ|គុយទាវ|តុយទាវ|បបរ|ហាងបាយ|អាហារដ្ឋាន|ភោជនីយដ្ឋាន/i, "Cambodian Restaurant"],
+        [/\b(?:pepper\s*lunch|hard\s*rock\s*cafe|brasserie\s*louis|le\s*gourmet|la\s*coupole|bel\s*cibo|bistro\s*romano|do\s*forni|vegetarian|restaurant|eatery|kitchen|noodle|diner|canteen|bistro|cuisine|cuising)\b|ម្ហូបបួស|素食/i, "Restaurant"],
         [/\b(?:microbrewery|craft\s*beer|cocktail\s*bar|night\s*club|sports?\s*bar|pool\s*bar|lounge\s*&\s*bar|ktv|bar$)\b|ដាលីង\s*ដាលីង|酒庄/i, "Bar & Nightlife"],
         [/\b(?:liquor\s*store|wine\s*&\s*spirits)\b|烟酒|茅台|泸州老窖|ស្រាថ្នាំ/i, "Liquor Store"],
 
@@ -6327,7 +6329,7 @@ ${folders}
         [/\b(?:kumon|global\s*art|happy\s*mandarin|learning\s*lab|training\s*cent(?:er|re)|school|academy|preschool|kindergarten)\b|សាលា|បណ្តុះបណ្តាល/i, "School & Training Center"],
         [/\b(?:rosewood|sofitel|sokha\s*phnom\s*penh\s*hotel|hotel\s*cambodiana|nagaworld|phnom\s*penh\s*hotel|himawari\s*hotel|hotel)\b|酒店/i, "Hotel"],
         [/\b(?:serviced\s*apartments?|apartment|condo(?:minium)?|residence|residia|villa|homestay|staycation|penthouse|dormitory)\b|បុរីកីឡា|캄코시티|宿舍|公寓|លំនៅឋាន/i, "Condominium & Serviced Apartment"],
-        [/\b(?:b-?quik|quartz\s*auto|autoserve|auto\s*repair|car\s*wash|car\s*repair|car\s*decor|car\s*care|car\s*detailing|tire\s*shop|auto\s*parts|motorcycle\s*spare|mitsubishi\s*motors|peugeot|li\s*auto|mhero|car\s*rental|garage\d*)\b|លាងម៉ូតូ|ហ្គារ៉ាស|គ្រឿងបន្លាស់ម៉ូតូ|គ្រឿងបន្លាស់រថយន្ត/i, "Automotive & Car Care"],
+        [/\b(?:b-?quik|quartz\s*auto|autoserve|auto\s*(?:repair|car|spare\s*parts|parts|service)|car\s*(?:wash|repair|decor|care|detailing|accessories|rental)|tire\s*shop|motorcycle\s*spare|motor\s*(?:shop|repairs?)|mitsubishi\s*motors|peugeot|li\s*auto|mhero|garage\d*|\w+\s+auto$)\b|លាងម៉ូតូ|ហ្គារ៉ាស|គ្រឿងបន្លាស់ម៉ូតូ|គ្រឿងបន្លាស់រថយន្ត/i, "Automotive & Car Care"],
         [/(?:pet\s*(?:supply|supplies|shop|store|clinic|grooming))\b/i, "Pet Store"],
         [/\b(?:printing|print\s*shop|sign\s*shop|slak\s*aksor)\b|បោះពុម្ព|ស្លាកអក្សរ/i, "Print & Sign Shop"],
         [/\b(?:mini\s*mart|minimart|express\s*mart)\b/i, "Convenience Store"],
@@ -6459,7 +6461,10 @@ ${folders}
 
       /** Regenerate a clean, accurate, human-readable POI category from place name + raw map category (fixes mislabeled Google/OSM/Overture types across English/Khmer/Chinese/Thai/Korean). */
       function resolveSmartPoiCategory(placeName, rawCategory) {
-        const name = String(placeName || "").trim();
+        const rawName = String(placeName || "").replace(/[\u200b\u200c\u200d\ufeff]+/g, " ").trim();
+        const name = rawName
+          ? rawName.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          : "";
         if (name) {
           for (let i = 0; i < SMART_POI_NAME_CATEGORY_RULES.length; i++) {
             const [re, cat] = SMART_POI_NAME_CATEGORY_RULES[i];
@@ -6531,7 +6536,7 @@ ${folders}
           const isPoiLikeLayer = Boolean(
             layer.poiLayer ||
               layer.kind !== "line" ||
-              /^\s*📍\s*Pins:/i.test(String(layer.name || ""))
+              /^\s*📍\s*(?:Pins:|Queried\s+Pins)/i.test(String(layer.name || ""))
           );
           for (const pt of layer.points || []) {
             const ptName = String(pt.name || "").trim();
@@ -8537,22 +8542,24 @@ ${folders}
                 if (Number(updated.weight) === 5.5) updated.weight = 3.5;
               }
               const isSavedPoi = Boolean(
-                updated.poiLayer || /^\s*📍\s*Pins:/i.test(String(updated.name || ""))
+                updated.poiLayer || /^\s*📍\s*(?:Pins:|Queried\s+Pins)/i.test(String(updated.name || ""))
               );
               if (isSavedPoi && Array.isArray(updated.points)) {
                 updated = {
                   ...updated,
                   poiLayer: true,
                   points: updated.points.map((pt) => {
-                    if (!pt || pt.category) return pt;
+                    if (!pt) return pt;
                     const nm = String(pt.name || "").trim();
                     if (!nm || /^(?:pt|point|dot|corner|p)\s*#?\d+$/i.test(nm)) return pt;
+                    const nextCat = refineCommercialPoiCategory(
+                      nm,
+                      resolveSmartPoiCategory(nm, pt.category || "")
+                    );
+                    if (nextCat === pt.category) return pt;
                     return {
                       ...pt,
-                      category: refineCommercialPoiCategory(
-                        nm,
-                        resolveSmartPoiCategory(nm, "")
-                      ),
+                      category: nextCat,
                     };
                   }),
                 };
